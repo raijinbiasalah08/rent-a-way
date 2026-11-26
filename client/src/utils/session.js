@@ -3,6 +3,7 @@ export const readToken = () =>
 
 export function signInDestination(state, fallback) {
   const path = state?.returnTo;
+  if (path === "/community") return path;
   if (
     typeof path !== "string" ||
     !/^\/(?:admin|supplier|customer|renter|messages|product|dashboard|profile|settings)(?:[/?#]|$)/.test(

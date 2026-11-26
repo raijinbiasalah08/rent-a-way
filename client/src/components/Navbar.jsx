@@ -85,6 +85,12 @@ export default function Navbar({ workspaceRole }) {
   const [loadingNotifications, setLoadingNotifications] = useState(false);
   const [categoryCounts, setCategoryCounts] = useState({});
   const { pathname, search: locationSearch } = useLocation();
+  const guideActive = ["/help", "/how-it-works"].includes(pathname);
+  const communityActive = [
+    "/community",
+    "/customer/community",
+    "/renter/community",
+  ].includes(pathname);
   useEffect(() => {
     setIsOpen(false);
     setCatOpen(false);
@@ -332,11 +338,24 @@ export default function Navbar({ workspaceRole }) {
             </Link>
             <Link
               to="/how-it-works"
-              className="text-slate-200 hover:text-white"
+              aria-current={guideActive ? "page" : undefined}
+              className={
+                guideActive
+                  ? "text-amber-300"
+                  : "text-slate-200 hover:text-white"
+              }
             >
               How it works
             </Link>
-            <Link to="/community" className="text-slate-200 hover:text-white">
+            <Link
+              to="/community"
+              aria-current={communityActive ? "page" : undefined}
+              className={
+                communityActive
+                  ? "text-amber-300"
+                  : "text-slate-200 hover:text-white"
+              }
+            >
               Community
             </Link>
             {!isAppInstalled && (
@@ -672,7 +691,8 @@ export default function Navbar({ workspaceRole }) {
           <Link
             to="/how-it-works"
             onClick={() => setIsOpen(false)}
-            className="block text-gray-300 hover:text-white py-2 text-sm"
+            aria-current={guideActive ? "page" : undefined}
+            className={`block py-2 text-sm ${guideActive ? "text-amber-300" : "text-gray-300 hover:text-white"}`}
           >
             How it works
           </Link>
@@ -687,7 +707,8 @@ export default function Navbar({ workspaceRole }) {
           )}
           <Link
             to="/community"
-            className="block text-gray-300 hover:text-white py-2 text-sm"
+            aria-current={communityActive ? "page" : undefined}
+            className={`block py-2 text-sm ${communityActive ? "text-amber-300" : "text-gray-300 hover:text-white"}`}
             onClick={() => setIsOpen(false)}
           >
             Community

@@ -1,0 +1,91 @@
+.rental-page-hero {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  align-items: center;
+  overflow: hidden;
+  border-radius: 1.25rem;
+  background: #101e2d;
+  color: white;
+}
+
+.rental-hero-image {
+  position: absolute;
+  z-index: -1;
+  right: 0;
+  width: 50%;
+  height: 100%;
+  object-fit: cover;
+  mask-image: linear-gradient(90deg, transparent, #000 15%);
+}
+
+.rental-hero-copy {
+  width: 55%;
+  padding: clamp(1.75rem, 4vw, 3.5rem);
+}
+
+.rental-hero-location {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin-bottom: 0.9rem;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.11em;
+  text-transform: uppercase;
+  color: #ffda83;
+}
+
+.rental-page-hero h1 {
+  color: inherit;
+  font-size: clamp(2.35rem, 4.2vw, 4rem);
+  font-weight: 750;
+  line-height: 1.02;
+  letter-spacing: -0.055em;
+  text-wrap: balance;
+}
+
+.rental-hero-description {
+  max-width: 29rem;
+  margin-top: 1rem;
+  color: #e0e6ec;
+  font-size: 1rem;
+  line-height: 1.6;
+}
+
+.rental-page-hero--community {
+  color: #192735;
+  background: #ffe4a1;
+}
+
+.rental-page-hero--community .rental-hero-location {
+  color: #6c5019;
+}
+.rental-page-hero--community .rental-hero-description {
+  color: #474435;
+}
+.rental-page-hero--community .rental-hero-image {
+  mask-image: none;
+  clip-path: polygon(9% 0, 100% 0, 100% 100%, 0 100%);
+  object-position: center 43%;
+}
+
+@media (max-width: 700px) {
+  .rental-hero-image {
+    position: static;
+    order: 1;
+    width: 100%;
+    height: clamp(9rem, 52vw, 15rem);
+    object-position: center;
+    mask-image: none;
+  }
+  .rental-hero-copy {
+    width: 100%;
+    padding: 1.5rem;
+  }
+  .rental-page-hero--community .rental-hero-image {
+    clip-path: none;
+    height: clamp(7.5rem, 34vw, 12rem);
+    object-position: center 30%;
+  }
+}
