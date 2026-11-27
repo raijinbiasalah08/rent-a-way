@@ -30,8 +30,8 @@ export default function RoxasBasemap() {
         eventHandlers={tileEvents}
         bounds={ROXAS_BOUNDS}
         noWrap
-        url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-        attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors · Boundary: NAMRIA/PSA via <a href="https://github.com/faeldon/philippines-json-maps">Philippine JSON Maps</a>'
+        url="https://services.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"
+        attribution='Imagery: <a href="https://www.arcgis.com/home/item.html?id=10df2279f9684e4a9f6a7f08febac2a9">Esri</a>, Vantor, Earthstar Geographics, and the GIS User Community · Boundary: NAMRIA/PSA via <a href="https://github.com/faeldon/philippines-json-maps">Philippine JSON Maps</a>'
       />
       <Pane name="roxas-boundary-mask" style={{ zIndex: 450, pointerEvents: "none" }}>
         <Polygon
