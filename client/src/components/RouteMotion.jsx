@@ -5,6 +5,8 @@ import { useLocation } from "react-router-dom";
 export default function RouteMotion({ children, contentRef }) {
   const { pathname } = useLocation();
   useLayoutEffect(() => {
+    // The home illustration owns the entrance. Keep the search and headline steady.
+    if (pathname === "/") return;
     const preference = window.matchMedia("(prefers-reduced-motion: reduce)");
     const content = contentRef.current;
     if (!content?.animate || preference.matches) return;

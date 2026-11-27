@@ -1,13 +1,23 @@
 import LedgerOverview from "../../components/LedgerOverview";
+import RentalStatusMark from "../../components/RentalStatusMark";
 import { useState, useEffect, useMemo } from "react";
 import { Link } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
+import { useSocket } from "../../context/SocketContext";
 import { getRentals } from "../../api/rentals";
 import LoadingSpinner from "../../components/LoadingSpinner";
 import { Package, Calendar, MoreVertical } from "lucide-react";
 
+const statusColors = {
+  active: "bg-blue-100 text-blue-700",
+  pending: "bg-amber-100 text-amber-800",
+  completed: "bg-gray-100 text-gray-700",
+  overdue: "bg-[#0f1729] text-white",
+};
+
 export default function CustomerDashboard() {
   const { user } = useAuth();
+  const { socket } = useSocket();
 
   const [dbRentals, setDbRentals] = useState([]);
   const [summary, setSummary] = useState({});
@@ -18,15 +28,36 @@ export default function CustomerDashboard() {
   const [selectedRental, setSelectedRental] = useState(null);
 
   useEffect(() => {
-    getRentals()
-      .then((res) => {
-        setDbRentals(res.data?.data || []);
-        setSummary(res.data.summary || {});
-        setActivity(res.data.activity || []);
-      })
-      .catch((err) => console.warn("Could not load rentals:", err))
-      .finally(() => setLoading(false));
-  }, []);
+    let latest = 0;
+    async function refresh() {
+      const request = ++latest;
+      try {
+        const { data } = await getRentals();
+        if (request !== latest) return;
+        setDbRentals(data.data || []);
+        setSummary(data.summary || {});
+        setActivity(data.activity || []);
+      } catch (err) {
+        console.warn("Could not load rentals:", err);
+      } finally {
+        if (request === latest) setLoading(false);
+      }
+    }
+    function onChange(updated) {
+      setDbRentals((rows) => rows.map((row) =>
+        row.id === updated.id ? { ...row, ...updated } : row,
+      ));
+      refresh();
+    }
+    refresh();
+    socket?.on("rental_status_changed", onChange);
+    socket?.on("connect", refresh);
+    return () => {
+      latest++;
+      socket?.off("rental_status_changed", onChange);
+      socket?.off("connect", refresh);
+    };
+  }, [socket]);
 
   // Format database rentals
   const allRentals = useMemo(() => {
@@ -249,36 +280,13 @@ export default function CustomerDashboard() {
 
                         {/* STATUS BADGE */}
                         <td data-label="Status" className="py-3.5 px-3 whitespace-nowrap">
-                          {status === "active" && (
-                            <span className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-blue-100 text-blue-700">
-                              Active
-                            </span>
-                          )}
-                          {status === "pending" && (
-                            <span className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800">
-                              Pending
-                            </span>
-                          )}
-                          {status === "completed" && (
-                            <span className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-gray-100 text-gray-700">
-                              Completed
-                            </span>
-                          )}
-                          {status === "overdue" && (
-                            <span className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-[#0f1729] text-white">
-                              Overdue
-                            </span>
-                          )}
-                          {![
-                            "active",
-                            "pending",
-                            "completed",
-                            "overdue",
-                          ].includes(status) && (
-                            <span className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-blue-50 text-blue-700 uppercase">
-                              {status}
-                            </span>
-                          )}
+                          <span
+                            role="status"
+                            className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-bold ${statusColors[status] ? `capitalize ${statusColors[status]}` : "bg-blue-50 text-blue-700 uppercase"}`}
+                          >
+                            <RentalStatusMark status={status} />
+                            {status}
+                          </span>
                         </td>
 
                         {/* ACTION BUTTON */}

@@ -13,6 +13,7 @@ import {
 import { getProducts } from "../../api/products";
 import { useFavorites } from "../../context/FavoritesContext";
 import { apiAssetUrl } from "../../config";
+import RentalHandover from "../../components/RentalHandover";
 import "./Home.css";
 
 const CATEGORIES = [
@@ -227,18 +228,7 @@ export default function Home() {
               </button>
             </form>
           </div>
-          <div className="market-hero-photos" aria-hidden="true">
-            <img
-              className="market-stay-photo"
-              src="https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?w=700&q=85&fit=crop"
-              alt=""
-            />
-            <img
-              className="market-camera-photo"
-              src="https://images.unsplash.com/photo-1516035069371-29a1b244cc32?w=400&q=85&fit=crop"
-              alt=""
-            />
-          </div>
+          <RentalHandover />
         </div>
       </section>
       <div

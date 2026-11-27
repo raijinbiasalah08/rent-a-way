@@ -114,16 +114,23 @@ function ProductCard({ product, wide, dateQuery }) {
   }, [product.id]);
 
   useEffect(() => {
-    if (
-      images.length < 2 ||
-      galleryPaused ||
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches
-    )
-      return undefined;
-    const timer = window.setInterval(() => {
-      setImageIndex((index) => (index + 1) % images.length);
-    }, 3500);
-    return () => window.clearInterval(timer);
+    if (images.length < 2 || galleryPaused) return;
+    const preference = window.matchMedia("(prefers-reduced-motion: reduce)");
+    let timer;
+    function syncAutoplay() {
+      window.clearInterval(timer);
+      if (!preference.matches) {
+        timer = window.setInterval(() => {
+          setImageIndex((index) => (index + 1) % images.length);
+        }, 3500);
+      }
+    }
+    syncAutoplay();
+    preference.addEventListener("change", syncAutoplay);
+    return () => {
+      window.clearInterval(timer);
+      preference.removeEventListener("change", syncAutoplay);
+    };
   }, [galleryPaused, images.length]);
 
   const changeImage = (direction) => {

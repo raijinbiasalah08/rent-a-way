@@ -1,10 +1,12 @@
 import WorkspacePage, { WorkspaceEmpty } from "./WorkspacePage";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import RentalStatusMark, { RentalApprovalIcon } from "./RentalStatusMark";
 import { Link } from "react-router-dom";
 import { getRentals, updateRentalStatus } from "../api/rentals";
 import { createReview } from "../api/reviews";
 import { useAuth } from "../context/AuthContext";
 import { useSocket } from "../context/SocketContext";
+import focusRentalStatus from "../utils/focusRentalStatus";
 import ComplaintModal from "./ComplaintModal";
 import toast from "react-hot-toast";
 import {
@@ -42,38 +44,68 @@ export default function RentalWorkspace() {
     [rating, setRating] = useState("5"),
     [comment, setComment] = useState(""),
     [complaint, setComplaint] = useState(null);
-  const load = useCallback(async () => {
-    setLoading(true);
+  const query = useRef({ page, status: tab });
+  const latestLoad = useRef(0);
+  const load = useCallback(async (background = false) => {
+    const request = ++latestLoad.current;
+    if (!background) {
+      setLoading(true);
+      setRows([]);
+    }
     setError("");
     try {
-      const result = await getRentals({ page, limit: 50, status: tab });
+      const result = await getRentals({ ...query.current, limit: 50 });
+      if (request !== latestLoad.current) return;
       setRows(result.data.data);
       setHasMore(result.data.hasMore);
     } catch (e) {
-      setError(e.response?.data?.message || "Unable to load rentals");
+      if (request === latestLoad.current)
+        setError(e.response?.data?.message || (background ? "Unable to refresh rentals" : "Unable to load rentals"));
     } finally {
-      setLoading(false);
+      if (request === latestLoad.current) setLoading(false);
     }
-  }, [page, tab]);
+  }, []);
   const filteredRows = rows.filter(
     (r) =>
       tab === "all" || (tab === "overdue" ? r.is_overdue : r.status === tab),
   );
   useEffect(() => {
+    query.current = { page, status: tab };
     load();
-    socket?.on("rental_status_changed", load);
-    socket?.on("connect", load);
+    return () => { latestLoad.current += 1; };
+  }, [load, page, tab]);
+  useEffect(() => {
+    const refresh = () => load(true);
+    function onRentalChanged(updated) {
+      if (updated?.id && updated.status) {
+        setRows((current) => current.map((row) =>
+          row.id === updated.id ? { ...row, status: updated.status } : row,
+        ));
+      }
+      refresh();
+    }
+    socket?.on("rental_status_changed", onRentalChanged);
+    socket?.on("connect", refresh);
     return () => {
-      socket?.off("rental_status_changed", load);
-      socket?.off("connect", load);
+      socket?.off("rental_status_changed", onRentalChanged);
+      socket?.off("connect", refresh);
     };
   }, [load, socket]);
-  async function change(r, status) {
+  async function change(event, r, status) {
+    focusRentalStatus(event, tab !== "all");
     setBusy(r.id);
     try {
-      await updateRentalStatus(r.id, status);
-      toast.success("Rental updated");
-      await load();
+      const { data } = await updateRentalStatus(r.id, status);
+      setRows((current) => current.map((row) =>
+        row.id === r.id ? { ...row, ...data.data } : row,
+      ));
+      if (data.data.status === "approved" && query.current.status === "pending") {
+        // The pending filter removes this row as soon as approval succeeds.
+        toast.success("Rental approved", { icon: <RentalApprovalIcon animated /> });
+      } else {
+        toast.success("Rental updated");
+      }
+      await load(true);
     } catch (e) {
       toast.error(e.response?.data?.message || "Unable to update rental");
     } finally {
@@ -93,7 +125,7 @@ export default function RentalWorkspace() {
       setReview(null);
       setComment("");
       toast.success("Review published");
-      await load();
+      await load(true);
     } catch (e) {
       toast.error(e.response?.data?.message || "Unable to submit review");
     } finally {
@@ -136,7 +168,7 @@ export default function RentalWorkspace() {
         </Link>
       }
     >
-      <section className="workspace-surface min-w-0 overflow-hidden">
+      <section tabIndex={-1} aria-label="Rentals" className="workspace-surface min-w-0 overflow-hidden">
         <label className="block border-b border-slate-200 p-3 sm:hidden">
           <span className="mb-2 block text-xs font-semibold text-slate-600">
             Filter by status
@@ -178,7 +210,7 @@ export default function RentalWorkspace() {
         {error && (
           <div role="alert" className="p-4 bg-red-50 text-red-700 rounded-xl">
             {error}{" "}
-            <button onClick={load} className="underline">
+            <button onClick={() => load()} className="underline">
               Retry
             </button>
           </div>
@@ -192,7 +224,7 @@ export default function RentalWorkspace() {
             Loading rentals…
           </div>
         ) : (
-          !error && (
+          (!error || filteredRows.length > 0) && (
             <div className="divide-y divide-slate-200">
               {filteredRows.map((r) => (
                 <article key={r.id} className="min-w-0 p-4 sm:px-5">
@@ -233,8 +265,11 @@ export default function RentalWorkspace() {
                       </p>
                     </div>
                     <span
-                      className={`h-fit justify-self-start rounded-full px-2.5 py-1 text-xs font-semibold capitalize ${r.is_overdue ? "bg-red-100 text-red-800" : "bg-blue-50 text-blue-800"}`}
+                      role="status"
+                      tabIndex={-1}
+                      className={`inline-flex items-center gap-1 h-fit justify-self-start rounded-full px-2.5 py-1 text-xs font-semibold capitalize ${r.is_overdue ? "bg-red-100 text-red-800" : "bg-blue-50 text-blue-800"}`}
                     >
+                      <RentalStatusMark status={r.is_overdue ? "overdue" : r.status} />
                       {r.is_overdue ? "Overdue" : r.status}
                     </span>
                   </div>
@@ -248,7 +283,7 @@ export default function RentalWorkspace() {
                       <button
                         key={status}
                         disabled={busy === r.id}
-                        onClick={() => change(r, status)}
+                        onClick={(event) => change(event, r, status)}
                         className={
                           status === "cancelled" || status === "rejected"
                             ? "btn-secondary min-h-11 !bg-rose-50 !text-rose-700 hover:!bg-rose-100 sm:w-auto"

@@ -5,6 +5,9 @@
 @layer base {
   :root {
     --app-font-sans: theme('fontFamily.sans');
+    --rental-motion-duration: 180ms;
+    --rental-check-duration: 340ms;
+    --rental-ease: cubic-bezier(0.2, 0.7, 0.2, 1);
   }
   body {
     @apply bg-cream-100 text-gray-800 font-sans;
@@ -13,7 +16,7 @@
   :where(nav, [role="tablist"], [role="tab"]) {
     font-family: var(--app-font-sans);
   }
-  :where(a, button, input, select, textarea):focus-visible {
+  :where(a, button, input, select, textarea, [tabindex="-1"]):focus-visible {
     outline: 3px solid #3b82f6;
     outline-offset: 3px;
   }
@@ -108,35 +111,10 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  #root
-    :where(
-      button:enabled:not(.fixed.inset-0),
-      a.btn-primary,
-      a.btn-secondary,
-      a.btn-outline,
-      a.inline-flex,
-      a.browse-primary,
-      nav a.flex
-    ) {
-    transition-property:
-      scale, color, background-color, border-color, box-shadow, opacity,
-      transform;
-    transition-duration: 150ms;
-    transition-timing-function: ease-out;
-  }
-
-  #root
-    :where(
-      button:enabled:not(.fixed.inset-0),
-      a.btn-primary,
-      a.btn-secondary,
-      a.btn-outline,
-      a.inline-flex,
-      a.browse-primary,
-      nav a.flex
-    ):not([aria-disabled="true"]):active {
-    scale: 0.975;
-    transition-duration: 75ms;
+  .rental-check-draw {
+    stroke-dasharray: 1;
+    animation: draw-rental-check var(--rental-check-duration) var(--rental-ease)
+      var(--rental-check-delay, 0ms) backwards;
   }
 
   @media (hover: hover) and (pointer: fine) {
@@ -161,6 +139,12 @@
   .browse-save[aria-pressed="true"] svg {
     animation: favorite-pop 220ms ease-out;
   }
+}
+
+@keyframes draw-rental-check {
+  from { stroke-dashoffset: 1; opacity: 0; }
+  1% { opacity: 1; }
+  to { stroke-dashoffset: 0; }
 }
 
 @keyframes surface-enter {
@@ -221,8 +205,8 @@
     transition-property:
       color, background-color, border-color, box-shadow, opacity, scale,
       translate;
-    transition-duration: 180ms;
-    transition-timing-function: cubic-bezier(0.2, 0.7, 0.2, 1);
+    transition-duration: var(--rental-motion-duration);
+    transition-timing-function: var(--rental-ease);
   }
   #root
     :where(
@@ -231,10 +215,12 @@
       a.btn-secondary,
       a.btn-outline,
       a.browse-primary,
+      .browse-card-actions a,
+      a.inline-flex,
+      nav a.flex,
       a.market-browse-all
     ):not(.fixed.inset-0, [aria-disabled="true"], .leaflet-container *):active {
     scale: 0.98;
-    transition-duration: 90ms;
   }
   @media (hover: hover) and (pointer: fine) {
     #root
@@ -250,23 +236,8 @@
         [aria-disabled="true"],
         [aria-busy="true"],
         .leaflet-container *
-      ):hover {
+      ):hover:not(:active) {
       scale: 1.015;
-    }
-    #root
-      :where(
-        button:enabled,
-        a.btn-primary,
-        a.btn-secondary,
-        a.btn-outline,
-        a.browse-primary,
-        a.market-browse-all
-      ):not(
-        .fixed.inset-0,
-        [aria-disabled="true"],
-        .leaflet-container *
-      ):active {
-      scale: 0.98;
     }
     #root .motion-card:hover {
       translate: 0 -2px;
@@ -275,10 +246,9 @@
     }
   }
   #root .motion-card {
-    transition:
-      translate 200ms ease-out,
-      border-color 200ms ease-out,
-      box-shadow 200ms ease-out;
+    transition-property: translate, border-color, box-shadow;
+    transition-duration: var(--rental-motion-duration);
+    transition-timing-function: var(--rental-ease);
     animation: content-enter 260ms ease-out backwards;
   }
   #root .motion-card:nth-child(2) {

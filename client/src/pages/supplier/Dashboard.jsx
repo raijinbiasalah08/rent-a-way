@@ -1,5 +1,6 @@
 import LedgerOverview from "../../components/LedgerOverview";
-import { useState, useEffect, useMemo } from "react";
+import RentalStatusMark, { RentalApprovalIcon } from "../../components/RentalStatusMark";
+import { useState, useEffect, useMemo, useRef } from "react";
 import { Link } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
 import { getRentals, updateRentalStatus } from "../../api/rentals";
@@ -14,6 +15,7 @@ import {
   formatRoxasAddress,
 } from "../../utils/roxasLocation";
 import { apiAssetUrl } from "../../config";
+import focusRentalStatus from "../../utils/focusRentalStatus";
 import toast from "react-hot-toast";
 import {
   BarChart,
@@ -114,9 +116,12 @@ export default function SupplierDashboard() {
     }
   }, [user]);
 
+  const latestFetch = useRef(0);
   const fetchData = () => {
+    const request = ++latestFetch.current;
     Promise.all([getRentals(), api.get("/products/mine")])
       .then(([rentalsRes, productsRes]) => {
+        if (request !== latestFetch.current) return;
         setDbRentals(rentalsRes.data?.data || []);
         setSummary(rentalsRes.data.summary || {});
         setDbProducts(productsRes.data?.data || []);
@@ -132,10 +137,17 @@ export default function SupplierDashboard() {
   }, []);
 
   // Supplier action handler (Approve / Reject / Handover / Complete)
-  const handleStatusUpdate = async (rentalId, status, notes = "") => {
+  const handleStatusUpdate = async (event, rentalId, status, notes = "") => {
+    focusRentalStatus(event, activeTab !== "All" && !selectedRental);
     setActionLoading(rentalId + status);
     try {
-      await updateRentalStatus(rentalId, status, notes);
+      const { data } = await updateRentalStatus(rentalId, status, notes);
+      setDbRentals((rentals) => rentals.map((rental) =>
+        rental.id === rentalId ? { ...rental, ...data.data } : rental,
+      ));
+      setSelectedRental((current) =>
+        current?.id === rentalId ? { ...current, ...data.data } : current,
+      );
       toast.success(
         status === "approved"
           ? "Rental approved! Renter has been notified."
@@ -146,11 +158,11 @@ export default function SupplierDashboard() {
               : status === "completed"
                 ? "Rental marked as completed & return verified!"
                 : `Rental marked as ${status}`,
+        data.data.status === "approved" && activeTab === "Pending"
+          ? { icon: <RentalApprovalIcon animated /> }
+          : undefined,
       );
       fetchData();
-      if (selectedRental && selectedRental.id === rentalId) {
-        setSelectedRental((prev) => ({ ...prev, status }));
-      }
     } catch (err) {
       toast.error(
         err.response?.data?.message || "Failed to update rental status",
@@ -316,7 +328,7 @@ export default function SupplierDashboard() {
             Edit pickup location
           </button>
         </LedgerOverview>
-        <section className="ledger-rentals space-y-4">
+        <section tabIndex={-1} aria-label="Rental requests and active bookings" className="ledger-rentals space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
               <div className="flex items-baseline gap-2.5">
@@ -477,9 +489,11 @@ export default function SupplierDashboard() {
                         {/* Status */}
                         <td data-label="Status" className="py-4 px-4">
                           <span
+                            role="status"
+                            tabIndex={-1}
                             className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-extrabold uppercase tracking-wide border ${STATUS_STYLES[rental.status] || STATUS_STYLES.pending}`}
                           >
-                            <span className="w-1.5 h-1.5 rounded-full bg-current"></span>
+                            <RentalStatusMark status={rental.status} dotClass="w-1.5 h-1.5 rounded-full bg-current" />
                             {rental.status}
                           </span>
                         </td>
@@ -491,8 +505,8 @@ export default function SupplierDashboard() {
                               <>
                                 <button
                                   type="button"
-                                  onClick={() =>
-                                    handleStatusUpdate(rental.id, "approved")
+                                  onClick={(event) =>
+                                    handleStatusUpdate(event, rental.id, "approved")
                                   }
                                   disabled={
                                     actionLoading === rental.id + "approved"
@@ -510,8 +524,8 @@ export default function SupplierDashboard() {
 
                                 <button
                                   type="button"
-                                  onClick={() =>
-                                    handleStatusUpdate(rental.id, "rejected")
+                                  onClick={(event) =>
+                                    handleStatusUpdate(event, rental.id, "rejected")
                                   }
                                   disabled={
                                     actionLoading === rental.id + "rejected"
@@ -530,8 +544,8 @@ export default function SupplierDashboard() {
                             ) : rental.status === "approved" ? (
                               <button
                                 type="button"
-                                onClick={() =>
-                                  handleStatusUpdate(rental.id, "active")
+                                onClick={(event) =>
+                                  handleStatusUpdate(event, rental.id, "active")
                                 }
                                 disabled={
                                   actionLoading === rental.id + "active"
@@ -549,8 +563,8 @@ export default function SupplierDashboard() {
                             ) : rental.status === "active" ? (
                               <button
                                 type="button"
-                                onClick={() =>
-                                  handleStatusUpdate(rental.id, "completed")
+                                onClick={(event) =>
+                                  handleStatusUpdate(event, rental.id, "completed")
                                 }
                                 disabled={
                                   actionLoading === rental.id + "completed"
@@ -785,13 +799,13 @@ export default function SupplierDashboard() {
         ══════════════════════════════════════════════════════════ */}
       {selectedRental && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-in fade-in duration-200">
-          <div className="bg-white rounded-3xl w-full max-w-lg shadow-2xl border border-gray-200 overflow-hidden flex flex-col max-h-[90vh]">
+          <div role="dialog" aria-labelledby="agreement-title" className="bg-white rounded-3xl w-full max-w-lg shadow-2xl border border-gray-200 overflow-hidden flex flex-col max-h-[90vh]">
             <div className="p-6 border-b border-gray-100 flex items-center justify-between bg-gray-50/50">
               <div>
                 <div className="text-[10px] font-bold text-amber-700 tracking-wider uppercase mb-1">
                   Agreement Details · {selectedRental.id}
                 </div>
-                <h3 className="text-lg font-extrabold text-gray-900">
+                <h3 id="agreement-title" className="text-lg font-extrabold text-gray-900">
                   {selectedRental.product_title}
                 </h3>
               </div>
@@ -810,9 +824,11 @@ export default function SupplierDashboard() {
                   Status
                 </span>
                 <span
+                  role="status"
+                  tabIndex={-1}
                   className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wide border ${STATUS_STYLES[selectedRental.status] || STATUS_STYLES.pending}`}
                 >
-                  <span className="w-2 h-2 rounded-full bg-current"></span>
+                  <RentalStatusMark key={selectedRental.id} status={selectedRental.status} dotClass="w-2 h-2 rounded-full bg-current" />
                   {selectedRental.status}
                 </span>
               </div>
@@ -888,8 +904,8 @@ export default function SupplierDashboard() {
                 <>
                   <button
                     type="button"
-                    onClick={() =>
-                      handleStatusUpdate(selectedRental.id, "rejected")
+                    onClick={(event) =>
+                      handleStatusUpdate(event, selectedRental.id, "rejected")
                     }
                     disabled={actionLoading === selectedRental.id + "rejected"}
                     className="px-4 py-2 text-xs font-bold text-rose-700 bg-white hover:bg-rose-50 border border-rose-200 rounded-xl transition cursor-pointer"
@@ -898,8 +914,8 @@ export default function SupplierDashboard() {
                   </button>
                   <button
                     type="button"
-                    onClick={() =>
-                      handleStatusUpdate(selectedRental.id, "approved")
+                    onClick={(event) =>
+                      handleStatusUpdate(event, selectedRental.id, "approved")
                     }
                     disabled={actionLoading === selectedRental.id + "approved"}
                     className="px-5 py-2 text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 rounded-xl transition shadow-xs cursor-pointer"
@@ -910,8 +926,8 @@ export default function SupplierDashboard() {
               ) : selectedRental.status === "approved" ? (
                 <button
                   type="button"
-                  onClick={() =>
-                    handleStatusUpdate(selectedRental.id, "active")
+                  onClick={(event) =>
+                    handleStatusUpdate(event, selectedRental.id, "active")
                   }
                   disabled={actionLoading === selectedRental.id + "active"}
                   className="px-5 py-2 text-xs font-bold text-white bg-blue-600 hover:bg-blue-700 rounded-xl transition shadow-xs cursor-pointer"
@@ -921,8 +937,8 @@ export default function SupplierDashboard() {
               ) : selectedRental.status === "active" ? (
                 <button
                   type="button"
-                  onClick={() =>
-                    handleStatusUpdate(selectedRental.id, "completed")
+                  onClick={(event) =>
+                    handleStatusUpdate(event, selectedRental.id, "completed")
                   }
                   disabled={actionLoading === selectedRental.id + "completed"}
                   className="px-5 py-2 text-xs font-bold text-white bg-gray-900 hover:bg-black rounded-xl transition shadow-xs cursor-pointer"
