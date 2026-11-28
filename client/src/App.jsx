@@ -18,12 +18,12 @@ import MobileBottomNav, {
 import ProtectedRoute from "./components/ProtectedRoute";
 import LoadingSpinner from "./components/LoadingSpinner";
 import { useAuth } from "./context/AuthContext";
+import Register from "./pages/public/Register";
 
 const Home = lazy(() => import("./pages/public/Home"));
 const Browse = lazy(() => import("./pages/public/Browse"));
 const ProductDetail = lazy(() => import("./pages/public/ProductDetail"));
 const Login = lazy(() => import("./pages/public/Login"));
-const Register = lazy(() => import("./pages/public/Register"));
 const RegisterRenter = lazy(() => import("./pages/public/RegisterRenter"));
 const RegisterSupplier = lazy(() => import("./pages/public/RegisterSupplier"));
 const ChooseRole = lazy(() => import("./pages/public/ChooseRole"));
