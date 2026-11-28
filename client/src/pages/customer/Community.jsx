@@ -5,7 +5,7 @@ import {
   ArrowLeft,
   ArrowRight,
   BookOpen,
-  ChevronDown,
+  MapPin,
   HelpCircle,
   LayoutGrid,
   Lightbulb,
@@ -19,7 +19,6 @@ import {
 import toast from "react-hot-toast";
 import { useAuth } from "../../context/AuthContext";
 import { getPosts, createPost, likePost } from "../../api/community";
-import RentalPageHero from "../../components/RentalPageHero";
 import communityPhoto from "../../assets/community-handover.webp";
 
 const topics = [
@@ -51,6 +50,8 @@ const filters = [
 ];
 const loginState = { returnTo: "/community" };
 const panel = "rounded-2xl border border-stone-200 bg-white";
+const postAction =
+  "inline-flex min-h-11 items-center gap-2 rounded-md bg-amber-400 px-4 text-sm font-bold text-slate-950 hover:bg-amber-300";
 const darkAction =
   "inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-slate-900 px-4 text-sm font-semibold text-white hover:bg-slate-700";
 
@@ -89,7 +90,7 @@ function CommunityPost({ post, user, onLike }) {
   }
 
   return (
-    <article className={`${panel} p-5 sm:px-6`}>
+    <article className="border-b border-stone-300 py-4">
       <header className="flex flex-wrap items-center gap-3">
         <span
           className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-slate-100 text-sm font-bold text-slate-700"
@@ -146,11 +147,10 @@ function CommunityPost({ post, user, onLike }) {
   );
 }
 
-function CommunityComposer({ user, onPublished }) {
+function CommunityComposer({ onPublished }) {
   const [content, setContent] = useState("");
   const [type, setType] = useState("experience");
   const [posting, setPosting] = useState(false);
-  const [expanded, setExpanded] = useState(false);
 
   const publish = async (event) => {
     event.preventDefault();
@@ -160,7 +160,6 @@ function CommunityComposer({ user, onPublished }) {
       await createPost({ content: content.trim(), type });
       setContent("");
       setType("experience");
-      setExpanded(false);
       onPublished(type);
       toast.success("Post published");
     } catch (err) {
@@ -174,102 +173,54 @@ function CommunityComposer({ user, onPublished }) {
   };
 
   return (
-    <section className={`${panel} overflow-hidden`}>
-      <div
-        className={`p-4 lg:block lg:p-6 ${user ? "" : "flex items-center justify-between gap-3"}`}
-      >
-        <div className="mb-3 hidden h-10 w-10 items-center justify-center rounded-xl bg-amber-100 text-amber-950 lg:inline-flex">
-          <PencilLine size={20} aria-hidden="true" />
-        </div>
-        <h2
-          className={`font-bold leading-tight tracking-tight text-slate-900 lg:block lg:text-xl ${user ? "hidden" : ""}`}
+    <div className={panel + " mb-5 p-5"}>
+      <form id="community-composer" onSubmit={publish}>
+        <label htmlFor="community-topic" className="label">
+          Topic
+        </label>
+        <select
+          id="community-topic"
+          className="input py-2 text-sm"
+          value={type}
+          onChange={(e) => setType(e.target.value)}
+          disabled={posting}
         >
-          {user ? "Write a post" : "Join the conversation"}
-        </h2>
-        {user && (
-          <button
-            type="button"
-            className="flex min-h-11 w-full items-center gap-3 text-left font-bold text-slate-900 lg:hidden"
-            aria-expanded={expanded}
-            aria-controls="community-composer"
-            onClick={() => setExpanded(!expanded)}
-          >
-            <PencilLine size={19} aria-hidden="true" /> Write a post
-            <ChevronDown
-              size={17}
-              className={`ml-auto ${expanded ? "rotate-180" : ""}`}
-              aria-hidden="true"
-            />
-          </button>
-        )}
-        {user ? (
-          <form
-            id="community-composer"
-            className={`mt-4 lg:block ${expanded ? "" : "hidden"}`}
-            onSubmit={publish}
-          >
-            <label htmlFor="community-topic" className="label">
-              Topic
-            </label>
-            <select
-              id="community-topic"
-              className="input py-2 text-sm"
-              value={type}
-              onChange={(e) => setType(e.target.value)}
-              disabled={posting}
-            >
-              {topics.map((item) => (
-                <option key={item.value} value={item.value}>
-                  {item.label}
-                </option>
-              ))}
-            </select>
-            <label className="label mt-3" htmlFor="community-post">
-              Your post
-            </label>
-            <textarea
-              className="input min-h-24 resize-y text-sm"
-              id="community-post"
-              maxLength={5000}
-              required
-              placeholder="What would you like to share?"
-              value={content}
-              onChange={(e) => setContent(e.target.value)}
-              disabled={posting}
-              aria-describedby="community-privacy"
-            />
-            <p
-              id="community-privacy"
-              className="mt-1 text-xs leading-relaxed text-slate-500"
-            >
-              Posts are public. Keep passwords and identity documents private.
-            </p>
-            <button
-              className={`${darkAction} mt-4 w-full`}
-              type="submit"
-              disabled={posting || !content.trim()}
-              aria-busy={posting}
-            >
-              {posting ? "Publishing…" : "Publish post"}
-            </button>
-          </form>
-        ) : (
-          <>
-            <p className="mt-2 hidden text-sm leading-relaxed text-slate-600 lg:block">
-              Sign in to ask a question, share a rental experience, or give a
-              helpful post a like.
-            </p>
-            <Link
-              className={`${darkAction} shrink-0 lg:mt-4`}
-              to="/login"
-              state={loginState}
-            >
-              Sign in to post <ArrowRight size={16} aria-hidden="true" />
-            </Link>
-          </>
-        )}
-      </div>
-    </section>
+          {topics.map((item) => (
+            <option key={item.value} value={item.value}>
+              {item.label}
+            </option>
+          ))}
+        </select>
+        <label className="label mt-3" htmlFor="community-post">
+          Your post
+        </label>
+        <textarea
+          className="input min-h-24 resize-y text-sm"
+          id="community-post"
+          maxLength={5000}
+          required
+          placeholder="What would you like to share?"
+          value={content}
+          onChange={(e) => setContent(e.target.value)}
+          disabled={posting}
+          aria-describedby="community-privacy"
+        />
+        <p
+          id="community-privacy"
+          className="mt-1 text-xs leading-relaxed text-slate-500"
+        >
+          Posts are public. Keep passwords and identity documents private.
+        </p>
+        <button
+          className={`${darkAction} mt-4 w-full`}
+          type="submit"
+          disabled={posting || !content.trim()}
+          aria-busy={posting}
+        >
+          {posting ? "Publishing…" : "Publish post"}
+        </button>
+      </form>
+    </div>
   );
 }
 
@@ -330,6 +281,7 @@ export default function Community() {
   const [totalPages, setTotalPages] = useState(1);
   const [status, setStatus] = useState("loading");
   const feedHeading = useRef(null);
+  const [composing, setComposing] = useState(false);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -359,6 +311,7 @@ export default function Community() {
   };
 
   const onPublished = (postType) => {
+    setComposing(false);
     selectFilter(filter ? postType : "");
     setRefresh((value) => value + 1);
     feedHeading.current?.focus({ preventScroll: true });
@@ -376,48 +329,28 @@ export default function Community() {
       <Helmet>
         <title>Community board | Rent-A-Way</title>
       </Helmet>
-      <RentalPageHero
-        variant="community"
-        image={communityPhoto}
-        title="Community board"
-        description="Ask local renters a question, share what worked, or pass along a tip for the next pickup."
-      />
-      <div className="mt-7 grid items-start gap-6 lg:mt-9 lg:grid-cols-[minmax(0,1fr)_minmax(18rem,0.43fr)] lg:gap-8">
-        <div className="min-w-0 lg:col-start-2 lg:row-start-1">
-          {checkingSession ? (
-            <div
-              className={`${panel} p-5 text-sm text-slate-600`}
-              role="status"
-            >
-              Checking sign-in…
-            </div>
-          ) : (
-            <CommunityComposer user={user} onPublished={onPublished} />
-          )}
-          <Link
-            to="/how-it-works"
-            className="mt-3 hidden min-h-12 items-center gap-3 rounded-xl border border-stone-200 bg-[#faf8f3] px-4 text-sm font-semibold text-slate-800 hover:bg-white lg:flex"
-          >
-            <BookOpen size={17} aria-hidden="true" /> How renting works{" "}
-            <ArrowRight className="ml-auto" size={15} aria-hidden="true" />
-          </Link>
+      <header className="grid gap-4 border-b-4 border-slate-900 pb-4 sm:grid-cols-[1fr_1.5fr] sm:items-center">
+        <div>
+          <h1 className="font-serif text-5xl font-bold leading-none tracking-tight text-slate-950 lg:text-7xl">
+            Community board
+          </h1>
+          <p className="mt-3 flex items-center gap-2 font-medium text-slate-700">
+            <MapPin size={18} aria-hidden="true" /> Roxas, Oriental Mindoro
+          </p>
         </div>
-        <section
-          aria-labelledby="community-feed"
-          className="min-w-0 lg:col-start-1 lg:row-start-1"
-        >
-          <h2
-            id="community-feed"
-            ref={feedHeading}
-            tabIndex={-1}
-            className="scroll-mt-24 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl"
-          >
-            Community feed
-          </h2>
+        <img
+          src={communityPhoto}
+          alt=""
+          className="h-28 w-full object-cover sm:h-44 lg:h-48"
+        />
+      </header>
+      <div className="mt-6 grid items-start gap-6 lg:grid-cols-[13rem_minmax(0,1fr)]">
+        <aside className="lg:border-r lg:border-stone-300 lg:pr-5">
+          <h2 className="font-serif text-2xl font-bold">Topics</h2>
           <div
             role="group"
             aria-label="Filter posts by topic"
-            className="mb-4 mt-3 flex flex-wrap gap-1.5"
+            className="mt-3 flex flex-wrap gap-1 lg:flex-col"
           >
             {filters.map(({ value, plural, icon: Icon }) => (
               <button
@@ -425,7 +358,7 @@ export default function Community() {
                 type="button"
                 aria-pressed={filter === value}
                 onClick={() => selectFilter(value)}
-                className={`inline-flex min-h-11 items-center gap-1.5 rounded-full border px-2.5 text-xs font-semibold sm:px-3 sm:text-sm ${filter === value ? "border-slate-900 bg-slate-900 text-white" : "border-stone-300 bg-white text-slate-700 hover:border-slate-500"}`}
+                className={`inline-flex min-h-11 items-center gap-1.5 rounded-md px-2.5 text-xs font-semibold sm:px-3 sm:text-sm ${filter === value ? "bg-amber-200 text-slate-950" : "text-slate-700 hover:bg-white"}`}
               >
                 <Icon
                   size={15}
@@ -436,6 +369,46 @@ export default function Community() {
               </button>
             ))}
           </div>
+          <Link
+            to="/how-it-works"
+            className="mt-5 hidden min-h-11 items-center gap-2 text-sm font-semibold text-slate-700 hover:underline lg:flex"
+          >
+            <BookOpen size={16} /> How renting works
+          </Link>
+        </aside>
+        <section className="min-w-0" aria-labelledby="community-feed">
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-4">
+            <h2
+              ref={feedHeading}
+              tabIndex={-1}
+              id="community-feed"
+              className="scroll-mt-24 font-serif text-3xl font-bold tracking-tight"
+            >
+              Latest posts
+            </h2>
+            {checkingSession ? (
+              <span role="status">Checking sign-in…</span>
+            ) : user ? (
+              <button
+                type="button"
+                className={postAction}
+                aria-expanded={composing}
+                onClick={() => setComposing(!composing)}
+              >
+                <PencilLine size={16} />{" "}
+                {composing ? "Close editor" : "Write a post"}
+              </button>
+            ) : (
+              <Link to="/login" state={loginState} className={postAction}>
+                <PencilLine size={16} /> Sign in to post
+              </Link>
+            )}
+          </div>
+          {user && (
+            <div hidden={!composing}>
+              <CommunityComposer onPublished={onPublished} />
+            </div>
+          )}
           {status === "ready" && posts.length > 0 ? (
             <div className="space-y-3">
               {posts.map((post) => (
