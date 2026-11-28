@@ -186,7 +186,7 @@
 }
 .map-workspace {
   display: grid;
-  grid-template-columns: 370px minmax(0, 1fr);
+  grid-template-columns: calc(300px + (65% - 300px) * var(--results-width-fraction, 0.1)) 16px minmax(0, 1fr);
   height: 680px;
   height: clamp(560px, 70vh, 820px);
   border: 1px solid #dce1e8;
@@ -194,6 +194,28 @@
   overflow: hidden;
   background: white;
   box-shadow: 0 8px 26px -22px #0f172950;
+}
+.map-divider {
+  display: grid;
+  place-items: center;
+  background: #f1f5f9;
+  cursor: col-resize;
+  touch-action: none;
+  user-select: none;
+}
+.map-divider::after {
+  content: "";
+  width: 4px;
+  height: 38px;
+  border-radius: 4px;
+  background: #94a3b8;
+}
+.map-divider:hover::after,
+.map-divider:focus-visible::after {
+  background: #233f91;
+}
+.map-divider.is-horizontal {
+  display: none;
 }
 .map-results-panel {
   min-width: 0;
@@ -236,6 +258,11 @@
   color: #64748b;
 }
 .map-result-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 255px), 1fr));
+  align-content: start;
+  align-items: start;
+  gap: 12px;
   flex: 1;
   overflow-y: auto;
   overscroll-behavior: contain;
@@ -248,15 +275,11 @@
   border: 1px solid #eadfc6;
   border-radius: 18px;
   background: #fff;
-  margin-bottom: 14px;
   font-family: "Manrope", var(--app-font-sans), sans-serif;
   transition:
     border-color 0.2s,
     box-shadow 0.2s,
     transform 0.2s;
-}
-.map-rental-card:last-child {
-  margin-bottom: 0;
 }
 .map-rental-card:hover {
   border-color: #d5b874;
@@ -270,17 +293,11 @@
 .map-card-hero {
   position: relative;
   isolation: isolate;
-  aspect-ratio: 1.5;
+  aspect-ratio: 2.6;
+  min-height: 106px;
+  max-height: 158px;
   overflow: hidden;
   background: #101b30;
-}
-.map-card-hero::after {
-  position: absolute;
-  z-index: 1;
-  inset: 28% 0 0;
-  background: linear-gradient(180deg, transparent 0%, #0e172ac9 72%, #0e172aed 100%);
-  content: "";
-  pointer-events: none;
 }
 .map-card-photo {
   display: block;
@@ -382,7 +399,7 @@
   letter-spacing: 0.035em;
 }
 .map-card-body {
-  padding: 16px 16px 15px;
+  padding: 12px;
 }
 .map-card-code-badge {
   display: inline-flex;
@@ -955,6 +972,7 @@
   min-height: 44px;
 }
 .map-empty {
+  grid-column: 1 / -1;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -994,9 +1012,6 @@
   .map-radius > div {
     width: max-content;
     max-width: 100%;
-  }
-  .map-workspace {
-    grid-template-columns: 330px minmax(0, 1fr);
   }
   .map-canvas-caption {
     right: 12px;
@@ -1068,8 +1083,8 @@
     border-radius: 16px;
   }
   .map-canvas-panel {
-    order: -1;
-    height: 420px;
+    order: -2;
+    height: calc(260px + 360px * var(--map-height-fraction, 0.35));
     flex-shrink: 0;
     scroll-margin-top: 80px;
   }
@@ -1079,12 +1094,19 @@
   }
   .map-result-cards {
     overflow: visible;
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 14px;
   }
-  .map-rental-card {
-    margin: 0;
+  .map-divider.is-vertical {
+    display: none;
+  }
+  .map-divider.is-horizontal {
+    display: grid;
+    order: -1;
+    height: 24px;
+    cursor: row-resize;
+  }
+  .map-divider.is-horizontal::after {
+    width: 38px;
+    height: 4px;
   }
   .map-canvas-caption {
     left: 56px;
@@ -1100,16 +1122,5 @@
   }
   .map-manual-controls form {
     min-width: 180px;
-  }
-}
-@media (max-width: 540px) {
-  .map-result-cards {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .map-card-photo {
-    aspect-ratio: 16/8;
-  }
-  .map-canvas-panel {
-    height: 360px;
   }
 }

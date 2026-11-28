@@ -153,12 +153,6 @@ function MapRentalCard({
         >
           <Heart size={19} fill={favorite ? "currentColor" : "none"} />
         </button>
-        <div className="map-card-image-copy" aria-hidden="true">
-          <h2>{product.title}</h2>
-          <p>
-            ₱{Number(product.price_per_day || 0).toLocaleString("en-PH")} / DAY
-          </p>
-        </div>
       </div>
 
       <div className="map-card-body">
@@ -349,6 +343,67 @@ const userBeaconIcon = L.divIcon({
   iconSize: [28, 28],
   iconAnchor: [14, 14],
 });
+
+function MapDivider({ stacked = false }) {
+  const [value, setValue] = useState(stacked ? 35 : 10);
+  const dragOffset = useRef(0);
+  const label = stacked ? "Resize map height" : "Resize results panel width";
+
+  function resize(handle, percent) {
+    const next = Math.max(0, Math.min(100, Math.round(percent)));
+    setValue(next);
+    handle.parentElement.style.setProperty(
+      stacked ? "--map-height-fraction" : "--results-width-fraction",
+      next / 100,
+    );
+  }
+
+  return (
+    <div
+      role="separator"
+      tabIndex={0}
+      aria-label={label}
+      aria-orientation={stacked ? "horizontal" : "vertical"}
+      aria-controls={stacked ? "rental-map-panel" : "rental-results-panel"}
+      aria-valuemin={0}
+      aria-valuemax={100}
+      aria-valuenow={value}
+      title={label}
+      className={`map-divider ${stacked ? "is-horizontal" : "is-vertical"}`}
+      onPointerDown={(event) => {
+        if (event.button !== 0 || !event.isPrimary) return;
+        const handle = event.currentTarget;
+        const rect = handle.getBoundingClientRect();
+        dragOffset.current = stacked ? event.clientY - rect.top : event.clientX - rect.left;
+        handle.setPointerCapture(event.pointerId);
+      }}
+      onPointerMove={(event) => {
+        const handle = event.currentTarget;
+        if (!handle.hasPointerCapture(event.pointerId)) return;
+        const workspace = handle.parentElement;
+        const rect = workspace.getBoundingClientRect();
+        const distance = stacked
+          ? event.clientY - rect.top - workspace.clientTop
+          : event.clientX - rect.left - workspace.clientLeft;
+        // Matches the pane limits in MapSearch.css.
+        const minimum = stacked ? 260 : 300;
+        const maximum = stacked ? 620 : workspace.clientWidth * 0.65;
+        resize(handle, 100 * (distance - dragOffset.current - minimum) / (maximum - minimum));
+      }}
+      onKeyDown={(event) => {
+        const next = {
+          Home: 0,
+          End: 100,
+          [stacked ? "ArrowUp" : "ArrowLeft"]: value - 5,
+          [stacked ? "ArrowDown" : "ArrowRight"]: value + 5,
+        }[event.key];
+        if (next === undefined) return;
+        event.preventDefault();
+        resize(event.currentTarget, next);
+      }}
+    />
+  );
+}
 
 // Helper component to handle map instance and smooth fly-to
 function MapController({ flyTarget, onBoundsChange }) {
@@ -1015,7 +1070,7 @@ export default function MapSearch() {
         </div>
 
         <div className="map-workspace">
-          <section className="map-results-panel" aria-label="Nearby equipment">
+          <section id="rental-results-panel" className="map-results-panel" aria-label="Nearby equipment">
             <div className="map-results-header">
               <div>
                 <h2>Nearby equipment</h2>
@@ -1100,8 +1155,11 @@ export default function MapSearch() {
           </section>
 
           {/* Right Side: Leaflet Interactive Map */}
+          <MapDivider />
+          <MapDivider stacked />
           <div
             ref={mapPanelRef}
+            id="rental-map-panel"
             className={`map-canvas-panel ${isManualPinMode ? "is-pinning" : ""}`}
             aria-label="Equipment map"
           >
