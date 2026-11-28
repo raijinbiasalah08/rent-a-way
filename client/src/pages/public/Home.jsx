@@ -13,7 +13,7 @@ import {
 import { getProducts } from "../../api/products";
 import { useFavorites } from "../../context/FavoritesContext";
 import { apiAssetUrl } from "../../config";
-import RentalHandover from "../../components/RentalHandover";
+import pickupPhoto from "../../assets/rental-pickup.jpg";
 import "./Home.css";
 
 const CATEGORIES = [
@@ -228,7 +228,13 @@ export default function Home() {
               </button>
             </form>
           </div>
-          <RentalHandover />
+          <img
+            className="market-handover market-pickup-photo"
+            src={pickupPhoto}
+            width="687"
+            height="461"
+            alt="A supplier handing a camera to a renter"
+          />
         </div>
       </section>
       <div

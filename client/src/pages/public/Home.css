@@ -113,6 +113,9 @@
   height: auto;
   --rental-check-delay: 620ms;
 }
+.market-pickup-photo {
+  border-radius: 18px;
+}
 .market-handover-camera {
   transform: translate(302px, 127px);
 }
