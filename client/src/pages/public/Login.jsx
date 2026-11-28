@@ -141,20 +141,13 @@ export default function Login() {
     <div className="flex min-h-[calc(100svh-4rem)] min-w-0 font-sans">
       {/* ══ RIGHT PANEL — cream form ════════════════════════════ */}
       <div className="min-w-0 flex-1 bg-[#faf9f6] flex flex-col">
-        {/* Form centred vertically */}
-        <div className="flex min-w-0 flex-1 items-start justify-center px-4 py-6 sm:px-6 sm:py-8">
-          <div className="w-full min-w-0 max-w-md rounded-xl border border-slate-200 bg-white p-5 sm:p-7">
+        <div className="flex min-w-0 flex-1 items-start justify-center px-4 py-6 sm:px-6 sm:py-10">
+          <div className="w-full min-w-0 max-w-md shadow-sm rounded-2xl border border-slate-200 bg-white p-5 sm:p-7">
             {/* Heading */}
             <div className="mb-5">
-              <div className="text-amber-700 text-[11px] font-bold tracking-[0.15em] uppercase mb-2">
-                WELCOME BACK
-              </div>
               <h1 className="text-2xl font-extrabold leading-tight tracking-tight text-[#0f1729] mb-2 sm:text-[28px]">
                 Sign in to Rent-A-Way
               </h1>
-              <p className="text-sm text-slate-500 leading-relaxed">
-                Sign in to pick up where you left off.
-              </p>
             </div>
 
             {/* Error banner */}
@@ -227,12 +220,21 @@ export default function Login() {
 
               {/* Password */}
               <div>
-                <label
-                  htmlFor="login-password"
-                  className="mb-1.5 block text-sm font-semibold text-slate-700 sm:mb-2"
-                >
-                  Password
-                </label>
+                <div className="flex items-center justify-between gap-2 text-sm">
+                  {" "}
+                  <label
+                    htmlFor="login-password"
+                    className="block text-sm font-semibold text-slate-700"
+                  >
+                    Password
+                  </label>{" "}
+                  <Link
+                    to="/forgot-password"
+                    className="inline-flex min-h-10 items-center font-semibold text-[#1e3a8a] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-700 sm:min-h-11"
+                  >
+                    Forgot password?
+                  </Link>
+                </div>
                 <div className="relative">
                   <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
                   <input
@@ -317,12 +319,6 @@ export default function Login() {
                   />
                   Keep me signed in
                 </label>
-                <Link
-                  to="/forgot-password"
-                  className="inline-flex min-h-10 items-center font-semibold text-[#1e3a8a] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-700 sm:min-h-11"
-                >
-                  Forgot password?
-                </Link>
               </div>
 
               {/* Primary Submit Button */}
@@ -370,7 +366,7 @@ export default function Login() {
             />
 
             {/* Register link */}
-            <p className="mt-4 border-t border-slate-100 pt-4 text-center text-sm leading-7 text-slate-500">
+            <p className="mt-5 border-t border-slate-200 pt-3 text-center text-sm leading-7 text-slate-500">
               New to Rent-A-Way?{" "}
               <Link
                 to="/register"

@@ -13,7 +13,6 @@ import {
 import { getProducts } from "../../api/products";
 import { useFavorites } from "../../context/FavoritesContext";
 import { apiAssetUrl } from "../../config";
-import pickupPhoto from "../../assets/rental-pickup.jpg";
 import "./Home.css";
 
 const CATEGORIES = [
@@ -228,13 +227,18 @@ export default function Home() {
               </button>
             </form>
           </div>
-          <img
-            className="market-handover market-pickup-photo"
-            src={pickupPhoto}
-            width="687"
-            height="461"
-            alt="A supplier handing a camera to a renter"
-          />
+          <div className="market-hero-photos" aria-hidden="true">
+            <img
+              className="market-stay-photo"
+              src="https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?w=700&q=85&fit=crop"
+              alt=""
+            />
+            <img
+              className="market-camera-photo"
+              src="https://images.unsplash.com/photo-1516035069371-29a1b244cc32?w=400&q=85&fit=crop"
+              alt=""
+            />
+          </div>
         </div>
       </section>
       <div

@@ -3,7 +3,6 @@ import {
   ShoppingBag,
   Tag,
   ArrowRight,
-  ArrowLeft,
   Check,
   ShieldCheck,
   MapPin,
@@ -11,7 +10,7 @@ import {
 
 export default function Register() {
   return (
-    <div className="min-h-screen flex font-sans">
+    <div className="min-h-[calc(100svh-4rem)] flex font-sans">
       {/* ══ LEFT PANEL — dark navy ══════════════════════════════ */}
       <div className="hidden lg:flex lg:w-[42%] bg-[#0f1729] flex-col p-10 relative overflow-hidden justify-between">
         {/* Decorative background glows */}
@@ -72,119 +71,74 @@ export default function Register() {
         </div>
       </div>
 
-      {/* ══ RIGHT PANEL — cream choice page ══════════════════════ */}
-      <div className="flex-1 bg-[#f5f0e8] flex flex-col justify-between">
-        {/* Top bar */}
-        <div className="flex justify-between items-center p-4 sm:p-6">
-          <Link
-            to="/"
-            className="inline-flex items-center gap-1.5 text-xs sm:text-sm text-gray-600 hover:text-gray-900 transition"
-          >
-            <ArrowLeft className="w-4 h-4" /> Back to site
-          </Link>
-          <div className="text-xs sm:text-sm text-gray-500">
+      <div className="min-w-0 flex-1 bg-[#faf9f6] px-4 py-6 sm:px-6 sm:py-10">
+        <section className="mx-auto max-w-md rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7">
+          <h1 className="text-2xl font-extrabold tracking-tight text-slate-900 sm:text-[28px]">
+            Create an account
+          </h1>
+          <p className="mt-2 text-sm leading-relaxed text-slate-600">
+            Choose how you’ll use Rent-A-Way. This role stays with your account.
+          </p>
+          <div className="mt-6 space-y-3">
+            {[
+              {
+                to: "/register-renter",
+                title: "Register as a renter",
+                description: "Find and rent equipment in Roxas.",
+                Icon: ShoppingBag,
+                colors: "bg-blue-50 text-blue-800",
+              },
+              {
+                to: "/register-supplier",
+                title: "Register as a supplier",
+                description: "List your items and manage rental requests.",
+                Icon: Tag,
+                colors: "bg-amber-50 text-amber-800",
+              },
+            ].map(({ to, title, description, Icon, colors }) => (
+              <Link
+                key={to}
+                to={to}
+                className="group grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 rounded-xl border border-slate-200 p-4 transition hover:border-blue-700 focus-visible:outline-blue-700"
+              >
+                <span
+                  className={`grid h-10 w-10 place-items-center rounded-xl ${colors}`}
+                >
+                  <Icon size={20} aria-hidden="true" />
+                </span>
+                <div>
+                  <h2 className="text-base font-bold leading-tight text-slate-900">
+                    {title}
+                  </h2>
+                  <p className="mt-1 text-sm leading-snug text-slate-600">
+                    {description}
+                  </p>
+                </div>
+                <ArrowRight
+                  size={16}
+                  aria-hidden="true"
+                  className="text-slate-500 group-hover:text-blue-800"
+                />
+              </Link>
+            ))}
+          </div>
+          <p className="mt-5 border-t border-slate-200 pt-3 text-center text-sm text-slate-600">
             Already have an account?{" "}
             <Link
               to="/login"
-              className="text-[#1e3a8a] font-semibold hover:underline"
+              className="inline-flex min-h-11 items-center font-semibold text-blue-900 hover:underline"
             >
               Sign in
             </Link>
-          </div>
-        </div>
-
-        {/* Main Content: Choose Registration Role */}
-        <div className="flex-1 flex items-center justify-center px-4 sm:px-8 py-8">
-          <div className="w-full max-w-xl">
-            <div className="text-center mb-8">
-              <div className="text-amber-700 text-[10px] font-bold tracking-widest uppercase mb-1.5">
-                Create an Account
-              </div>
-              <h1 className="text-2xl sm:text-3xl font-extrabold text-gray-900 mb-2">
-                Choose your registration type
-              </h1>
-              <p className="text-xs sm:text-sm text-gray-500 max-w-md mx-auto">
-                Users register through separate dedicated pages. Your role is
-                permanently saved so you never need to choose again.
-              </p>
-            </div>
-
-            {/* Separate Registration Cards */}
-            <div className="space-y-4">
-              {/* Card 1: RENTER */}
-              <Link
-                to="/register-renter"
-                className="group block bg-white border-2 border-gray-200/90 hover:border-[#1e3a8a] rounded-2xl p-6 sm:p-7 shadow-xs hover:shadow-lg transition-all duration-200"
-              >
-                <div className="flex items-start justify-between gap-4 mb-3">
-                  <div className="flex items-center gap-3.5">
-                    <div className="w-12 h-12 rounded-xl bg-blue-50 text-[#1e3a8a] group-hover:bg-[#1e3a8a] group-hover:text-white flex items-center justify-center transition-colors duration-200 shadow-2xs">
-                      <ShoppingBag className="w-6 h-6" />
-                    </div>
-                    <div>
-                      <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-blue-50 text-[#1e3a8a] border border-blue-200 mb-1 inline-block">
-                        Renter
-                      </span>
-                      <h2 className="text-lg sm:text-xl font-extrabold text-gray-900 group-hover:text-[#1e3a8a] transition">
-                        Register as a Renter
-                      </h2>
-                    </div>
-                  </div>
-                  <div className="w-9 h-9 rounded-full bg-gray-100 group-hover:bg-[#1e3a8a] group-hover:text-white text-gray-400 flex items-center justify-center transition-colors">
-                    <ArrowRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
-                  </div>
-                </div>
-                <p className="text-xs sm:text-sm text-gray-600 leading-relaxed pl-[62px]">
-                  Browse, compare, and rent equipment, power tools, cameras,
-                  camping gear, and event supplies across Roxas.
-                </p>
-              </Link>
-
-              {/* Card 2: SUPPLIER */}
-              <Link
-                to="/register-supplier"
-                className="group block bg-white border-2 border-gray-200/90 hover:border-amber-500 rounded-2xl p-6 sm:p-7 shadow-xs hover:shadow-lg transition-all duration-200"
-              >
-                <div className="flex items-start justify-between gap-4 mb-3">
-                  <div className="flex items-center gap-3.5">
-                    <div className="w-12 h-12 rounded-xl bg-amber-50 text-amber-700 group-hover:bg-amber-500 group-hover:text-white flex items-center justify-center transition-colors duration-200 shadow-2xs">
-                      <Tag className="w-6 h-6" />
-                    </div>
-                    <div>
-                      <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-amber-50 text-amber-800 border border-amber-200 mb-1 inline-block">
-                        Supplier / Lister
-                      </span>
-                      <h2 className="text-lg sm:text-xl font-extrabold text-gray-900 group-hover:text-amber-700 transition">
-                        Register as a Supplier
-                      </h2>
-                    </div>
-                  </div>
-                  <div className="w-9 h-9 rounded-full bg-gray-100 group-hover:bg-amber-500 group-hover:text-white text-gray-400 flex items-center justify-center transition-colors">
-                    <ArrowRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
-                  </div>
-                </div>
-                <p className="text-xs sm:text-sm text-gray-600 leading-relaxed pl-[62px]">
-                  List your tools, vehicles, and equipment with exact Roxas
-                  barangay location to earn steady passive rental income.
-                </p>
-              </Link>
-            </div>
-
-            <div className="mt-8 text-center text-xs text-gray-500">
-              Need help? Contact support or learn more about{" "}
-              <Link
-                to="/for-suppliers"
-                className="text-[#1e3a8a] font-semibold hover:underline"
-              >
-                how Rent-A-Way works
-              </Link>
-              .
-            </div>
-          </div>
-        </div>
-
-        <div className="p-4 text-center text-xs text-gray-400 border-t border-gray-200/60">
-          © Rent-A-Way Roxas, Oriental Mindoro. All rights reserved.
+          </p>
+        </section>
+        <div className="mt-2 text-center">
+          <Link
+            to="/help"
+            className="inline-flex min-h-11 items-center text-sm text-slate-600 underline underline-offset-4"
+          >
+            How renting works
+          </Link>
         </div>
       </div>
     </div>
