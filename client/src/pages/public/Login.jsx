@@ -141,8 +141,8 @@ export default function Login() {
     <div className="flex min-h-[calc(100svh-4rem)] min-w-0 font-sans">
       {/* ══ RIGHT PANEL — cream form ════════════════════════════ */}
       <div className="min-w-0 flex-1 bg-[#faf9f6] flex flex-col">
-        <div className="flex min-w-0 flex-1 items-start justify-center px-4 py-6 sm:px-6 sm:py-10">
-          <div className="w-full min-w-0 max-w-md shadow-sm rounded-2xl border border-slate-200 bg-white p-5 sm:p-7">
+        <div className="flex min-w-0 flex-1 items-start justify-center px-4 py-4 sm:px-6 sm:py-10">
+          <div className="my-auto w-full min-w-0 max-w-md shadow-sm rounded-2xl border border-slate-200 bg-white p-5 sm:p-7 md:my-0">
             {/* Heading */}
             <div className="mb-5">
               <h1 className="text-2xl font-extrabold leading-tight tracking-tight text-[#0f1729] mb-2 sm:text-[28px]">
