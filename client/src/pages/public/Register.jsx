@@ -27,7 +27,7 @@ export default function Register() {
       >
         <h1
           id="register-heading"
-          className="text-2xl font-extrabold tracking-tight text-slate-900"
+          className="font-serif text-2xl font-bold tracking-tight text-slate-900"
         >
           Create an account
         </h1>
@@ -48,7 +48,7 @@ export default function Register() {
                   <Icon size={20} aria-hidden="true" />
                 </span>
                 <div>
-                  <h2 className="text-base font-bold leading-tight text-slate-900">
+                  <h2 className="font-serif text-base font-bold leading-tight text-slate-900">
                     {title}
                   </h2>
                   <p className="mt-1 text-sm leading-snug text-slate-600">
