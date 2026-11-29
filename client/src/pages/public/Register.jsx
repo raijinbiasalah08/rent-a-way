@@ -20,10 +20,10 @@ const roles = [
 
 export default function Register() {
   return (
-    <div className="min-h-[calc(100svh-4rem)] bg-[#faf9f6] px-4 py-6">
+    <div className="flex min-h-[calc(100dvh-4rem-1px)] flex-col bg-[#faf9f6] px-4 py-6">
       <section
         aria-labelledby="register-heading"
-        className="mx-auto w-full max-w-md rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"
+        className="m-auto w-full max-w-md rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"
       >
         <h1
           id="register-heading"
