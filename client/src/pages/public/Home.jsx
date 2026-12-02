@@ -9,9 +9,11 @@ import {
   LayoutGrid,
   MessageSquare,
   CalendarDays,
+  Star,
 } from "lucide-react";
 import { getProducts } from "../../api/products";
 import { useFavorites } from "../../context/FavoritesContext";
+import { useCustomerLocation } from "../../context/CustomerLocationContext";
 import { apiAssetUrl } from "../../config";
 import "./Home.css";
 
@@ -64,56 +66,113 @@ const MARKETPLACE_FEATURES = [
   { icon: MapPin, label: "RENTALS AROUND ROXAS" },
 ];
 
+const AVAILABILITY = {
+  available: ["Available", "is-available"],
+  limited: ["Limited stock", "is-limited"],
+  rented: ["Rented out", ""],
+  maintenance: ["Maintenance", ""],
+};
+
 function ListingCard({ product }) {
   const { favoriteIds, toggleFavorite } = useFavorites();
+  const { getItemDistance } = useCustomerLocation();
   const saved = favoriteIds?.has(product.id);
-  const image = product.primary_image
-    ? apiAssetUrl(product.primary_image)
-    : "/placeholder.svg";
+  const distance = getItemDistance(product.latitude, product.longitude);
+  const details = product.specs || product.description;
+  const minDays = product.min_days || 1;
+  const rating = Number(product.avg_rating);
+  const supplier = product.supplier_name || "Local supplier";
+  const [status, tone] = AVAILABILITY[product.availability] || [
+    "Unavailable",
+    "",
+  ];
   return (
-    <article className="rental-card motion-card">
-      <Link
-        to={`/product/${product.id}`}
-        className="rental-photo"
-        aria-label={`View ${product.title}`}
-      >
+    <article className="listing-card motion-card">
+      <div className="listing-photo">
         <img
-          src={image}
-          alt={product.title}
+          src={
+            product.primary_image
+              ? apiAssetUrl(product.primary_image)
+              : "/placeholder.svg"
+          }
+          alt=""
           loading="lazy"
           onError={(e) => {
             e.currentTarget.onerror = null;
             e.currentTarget.src = "/placeholder.svg";
           }}
         />
-      </Link>
+        <span className={`listing-status ${tone}`}>{status}</span>
+      </div>
       <button
         type="button"
-        className="rental-save"
+        className="rental-save listing-save"
         aria-label={`${saved ? "Unsave" : "Save"} ${product.title}`}
         aria-pressed={Boolean(saved)}
         onClick={() => toggleFavorite(product.id)}
       >
         <Heart size={19} fill={saved ? "currentColor" : "none"} />
       </button>
-      <div className="rental-card-body">
-        <Link to={`/product/${product.id}`}>
-          <h3>{product.title}</h3>
-        </Link>
-        <p>
-          {product.barangay
-            ? `${product.barangay}, Roxas`
-            : product.location || "Roxas, Oriental Mindoro"}
-        </p>
-        <div className="rental-card-price">
-          <strong>₱{Number(product.price_per_day).toLocaleString()}</strong>
-          <span> / day</span>
-        </div>
-        {product.availability && product.availability !== "available" && (
-          <span className="rental-status">
-            {product.availability.replaceAll("_", " ")}
+      <div className="listing-body">
+        <p className="listing-category">{product.category}</p>
+        <h3>
+          <Link to={`/product/${product.id}`}>{product.title}</Link>
+        </h3>
+        <p className="listing-place">
+          <MapPin size={14} aria-hidden="true" />
+          <span>
+            {product.barangay ? (
+              <>
+                {product.barangay}
+                <span className="listing-town">, Roxas</span>
+              </>
+            ) : (
+              product.location || "Roxas, Oriental Mindoro"
+            )}
           </span>
-        )}
+          {distance && <span className="listing-distance">{distance}</span>}
+        </p>
+        {details && <p className="listing-details">{details}</p>}
+        <ul className="listing-facts" aria-label="Rental details">
+          <li>
+            <CalendarDays size={14} aria-hidden="true" />
+            {minDays}–{product.max_days || 30} days
+          </li>
+          <li>
+            <Star size={14} aria-hidden="true" />
+            {rating > 0 ? rating.toFixed(1) : "No reviews"}
+          </li>
+        </ul>
+        <div className="listing-footer">
+          <p className="listing-price">
+            <strong>
+              ₱{Number(product.price_per_day || 0).toLocaleString("en-PH")}
+            </strong>{" "}
+            per day
+          </p>
+          <span className="listing-view" aria-hidden="true">
+            View <ArrowRight size={15} />
+          </span>
+        </div>
+        <p className="listing-supplier">
+          {product.supplier_avatar ? (
+            <img
+              src={apiAssetUrl(product.supplier_avatar)}
+              alt=""
+              loading="lazy"
+              onError={(e) => {
+                e.currentTarget.hidden = true;
+              }}
+            />
+          ) : (
+            <span className="listing-initial" aria-hidden="true">
+              {supplier.slice(0, 1).toUpperCase()}
+            </span>
+          )}
+          <span>
+            Listed by <strong>{supplier}</strong>
+          </span>
+        </p>
       </div>
     </article>
   );
