@@ -8,6 +8,9 @@ export default defineConfig({
     VitePWA({
       registerType: "autoUpdate",
       workbox: {
+        // The map engine is large and needs the network anyway, so only map
+        // visitors download it.
+        globIgnores: ["**/node_modules/**/*", "**/*maplibre*"],
         // Signup requires a live API. Load its matching app shell on navigation.
         navigateFallbackDenylist: [/^\/(?:register(?:-renter|-supplier)?|choose-role|login)\/?(?:\?|$)/],
         runtimeCaching: [{

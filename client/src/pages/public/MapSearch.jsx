@@ -1,66 +1,55 @@
-import { Car, Building2 } from "lucide-react";
 import RoxasBasemap from "../../components/RoxasBasemap";
 import "./MapSearch.css";
-import "./MapPremium.css";
-import {
-  LayoutGrid,
-  Camera,
-  Tent,
-  Dumbbell,
-  CalendarDays,
-  Home,
-  GraduationCap,
-  RotateCcw,
-  Clock3,
-  Heart,
-  Share2,
-  MessageSquare,
-  Check,
-} from "lucide-react";
 import { apiAssetUrl } from "../../config";
-import { useState, useEffect, useRef, useMemo } from "react";
+import { useCallback, useState, useEffect, useRef, useMemo } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import {
   MapContainer,
   Marker,
   Popup,
   Circle,
+  ZoomControl,
   useMap,
   useMapEvents,
 } from "react-leaflet";
 import "leaflet/dist/leaflet.css";
 import L from "leaflet";
 import {
-  Filter,
-  Star,
-  Navigation,
-  MapPin,
-  LocateFixed,
-  ArrowRight,
-  Search,
   AlertCircle,
-  Bug,
-  ChevronDown,
-  ChevronUp,
-  CheckCircle2,
+  ArrowRight,
+  Building2,
+  CalendarDays,
+  Camera,
+  Car,
+  Check,
   Crosshair,
-  Loader2,
+  Dumbbell,
+  GraduationCap,
+  Heart,
+  Home,
+  LayoutGrid,
+  LocateFixed,
+  MapPin,
+  Maximize,
+  MessageSquare,
+  RotateCcw,
+  Search,
+  Share2,
+  Star,
+  Tent,
   X,
-  Compass,
 } from "lucide-react";
 import { getProduct, getProducts } from "../../api/products";
 import { useCustomerLocation } from "../../context/CustomerLocationContext";
 import { useFavorites } from "../../context/FavoritesContext";
 import { calculateDistance, formatDistance } from "../../utils/geo";
 import { getListingCode } from "../../utils/listingCode";
-import { API_ORIGIN } from "../../config";
 import {
   ROXAS_CENTER,
   ROXAS_BOUNDS,
   ROXAS_BARANGAYS,
   isWithinRoxas,
   getBarangayCoordinates,
-  formatRoxasAddress,
 } from "../../utils/roxasLocation";
 import api from "../../api/axios";
 import LoadingSpinner from "../../components/LoadingSpinner";
@@ -77,6 +66,25 @@ const CATEGORIES = [
   { id: "Vehicles", label: "Vehicles", icon: Car },
   { id: "Apartments", label: "Apartments", icon: Building2 },
 ];
+
+const formatPrice = (price) =>
+  `₱${Number(price || 0).toLocaleString("en-PH")}`;
+
+const rentalLength = ({ min_days, max_days }) => {
+  const min = min_days || 1;
+  const max = max_days || 30;
+  return min === max
+    ? `${min} day${min === 1 ? "" : "s"}`
+    : `${min}–${max} days`;
+};
+
+const showPlaceholder = ({ currentTarget }) => {
+  if (!currentTarget.src.endsWith("/placeholder.svg"))
+    currentTarget.src = "/placeholder.svg";
+};
+
+const prefersReducedMotion = () =>
+  window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 function MapRentalCard({
   product,
@@ -123,28 +131,20 @@ function MapRentalCard({
       onMouseLeave={onLeave}
       className={`map-rental-card${selected ? " is-selected" : ""}`}
     >
-      <div className="map-card-hero">
+      <div className="map-card-media">
         <button
+          type="button"
           className="map-card-photo"
           onClick={onSelect}
           aria-label={`Show ${product.title} on map`}
         >
           <img
             src={image}
-            alt={product.title}
+            alt=""
             loading="lazy"
-            onError={(event) => {
-              if (!event.currentTarget.src.endsWith("/placeholder.svg"))
-                event.currentTarget.src = "/placeholder.svg";
-            }}
+            onError={showPlaceholder}
           />
         </button>
-        <span className="map-card-category">{product.category}</span>
-        <span
-          className={`map-card-availability${isAvailable ? " available" : ""}`}
-        >
-          {isAvailable ? "Available" : "Check availability"}
-        </span>
         <button
           type="button"
           className={`map-card-favorite${favorite ? " is-saved" : ""}`}
@@ -152,126 +152,175 @@ function MapRentalCard({
           aria-pressed={favorite}
           onClick={() => toggleFavorite(product.id)}
         >
-          <Heart size={19} fill={favorite ? "currentColor" : "none"} />
+          <Heart size={17} fill={favorite ? "currentColor" : "none"} />
         </button>
       </div>
 
       <div className="map-card-body">
-        <span className="map-card-code-badge">{getListingCode(product)}</span>
-        <h3>
-          <button onClick={onSelect}>{product.title}</button>
-        </h3>
-        <div className="map-card-location-line">
-          <div className="map-card-location">
-            <MapPin size={15} />
+        <h2>
+          <button type="button" onClick={onSelect}>
+            {product.title}
+          </button>
+        </h2>
+        <p className="map-card-place">
+          <span>{product.barangay || product.location || "Roxas"}</span>
+          {distance && <span>{distance}</span>}
+        </p>
+        <p className="map-card-price">
+          <strong>{formatPrice(product.price_per_day)}</strong> per day
+        </p>
+        <p className="map-card-terms">
+          <span className={isAvailable ? "is-available" : "is-unconfirmed"}>
+            {isAvailable ? "Available" : "Check availability"}
+          </span>
+          <span>{rentalLength(product)}</span>
+          {Number(product.avg_rating) > 0 && (
             <span>
-              {product.barangay
-                ? `${product.barangay}, Roxas`
-                : product.location || "Roxas, Oriental Mindoro"}
+              <Star size={13} fill="currentColor" aria-label="Rating" />
+              {Number(product.avg_rating).toFixed(1)}
             </span>
-          </div>
-          {distance && (
-            <p className="map-card-distance">
-              <Navigation size={13} />
-              {distance}
-              <span>from search point</span>
-            </p>
           )}
-        </div>
-        <div className="map-card-price">
-          <strong>
-            ₱{Number(product.price_per_day || 0).toLocaleString("en-PH")}
-          </strong>
-          <span>per day</span>
-        </div>
-        <div className="map-card-facts">
-          <span>
-            <CalendarDays size={15} />
-            Min. {product.min_days || 1} day{(product.min_days || 1) === 1 ? "" : "s"}
-          </span>
-          <span>
-            <Clock3 size={15} />
-            Max. {product.max_days || 30} days
-          </span>
-          <span>
-            <Star size={15} />
-            {Number(product.avg_rating) > 0
-              ? Number(product.avg_rating).toFixed(1)
-              : "No reviews"}
-          </span>
-        </div>
-        {product.specs && (
-          <p className="map-card-specs" title={product.specs}>
-            {product.specs}
-          </p>
+        </p>
+      </div>
+
+      <div className="map-card-footer">
+        <p>
+          <span>{product.supplier_name || "Local supplier"}</span>
+          <small>{getListingCode(product)}</small>
+        </p>
+        <button
+          type="button"
+          className={`map-icon-button${shareCopied ? " is-copied" : ""}`}
+          aria-label={shareCopied ? "Listing link copied" : "Share listing"}
+          onClick={shareListing}
+        >
+          {shareCopied ? <Check size={16} /> : <Share2 size={16} />}
+        </button>
+        {product.supplier_id && (
+          <Link
+            className="map-icon-button"
+            to={`/messages?userId=${encodeURIComponent(product.supplier_id)}`}
+            aria-label={`Message ${product.supplier_name || "supplier"}`}
+          >
+            <MessageSquare size={16} />
+          </Link>
         )}
-        <div className="map-card-supplier-row">
-          <div className="map-card-supplier-info">
-            {product.supplier_avatar ? (
-              <img
-                src={apiAssetUrl(product.supplier_avatar)}
-                alt=""
-                onError={(event) => {
-                  event.currentTarget.hidden = true;
-                }}
-              />
-            ) : (
-              <span className="map-card-supplier-initial" aria-hidden="true">
-                {(product.supplier_name || "S").slice(0, 1).toUpperCase()}
-              </span>
-            )}
-            <span>
-              <small>{product.supplier_badge || "Listed by"}</small>
-              <strong>{product.supplier_name || "Local supplier"}</strong>
-            </span>
-          </div>
-          <div className="map-card-actions">
-            <button
-              type="button"
-              className={shareCopied ? "is-copied" : ""}
-              aria-label={shareCopied ? "Listing link copied" : "Share listing"}
-              onClick={shareListing}
-            >
-              {shareCopied ? <Check size={15} /> : <Share2 size={15} />}
-            </button>
-            {product.supplier_id && (
-              <Link
-                to={`/messages?userId=${encodeURIComponent(product.supplier_id)}`}
-                aria-label={`Message ${product.supplier_name || "supplier"}`}
-              >
-                <MessageSquare size={15} />
-              </Link>
-            )}
-            <Link to={`/product/${product.id}`} className="map-card-view">
-              View <ArrowRight size={15} />
-            </Link>
-          </div>
-        </div>
+        <Link to={`/product/${product.id}`} className="map-card-view">
+          View
+        </Link>
       </div>
     </article>
   );
 }
 
-function priceIcon(price, active) {
-  const amount = Number(price);
+const PIN_HEIGHT = 38;
+const MAX_ZOOM = 18;
+
+function priceIcon(price, active, stackIndex) {
+  // Pins that share one address are stacked so each price stays readable.
+  const lift = stackIndex * (PIN_HEIGHT + 4);
   return L.divIcon({
     className: "rental-price-marker",
-    html:
-      '<span class="' +
-      (active ? "is-active" : "") +
-      '">₱' +
-      (Number.isFinite(amount) ? amount.toLocaleString("en-PH") : "—") +
-      "</span>",
-    iconSize: [92, 38],
-    iconAnchor: [46, 38],
-    popupAnchor: [0, -40],
+    html: `<span class="${active ? "is-active" : ""}${stackIndex ? " is-stacked" : ""}">${formatPrice(price)}</span>`,
+    iconSize: [92, PIN_HEIGHT],
+    iconAnchor: [46, PIN_HEIGHT + 6 + lift],
+    popupAnchor: [0, -(PIN_HEIGHT + 8) - lift],
   });
+}
+
+// Group pins that would cover each other at this zoom. The selected listing
+// always keeps its own pin, because its popup is attached to it.
+function groupPins(map, zoom, products, selectedId) {
+  const groups = [];
+  const ordered = [...products].sort(
+    (a, b) => (b.id === selectedId) - (a.id === selectedId),
+  );
+  for (const product of ordered) {
+    const point = map.project(
+      [Number(product.latitude), Number(product.longitude)],
+      zoom,
+    );
+    const group = groups.find(
+      ({ items, point: anchor }) =>
+        (zoom >= MAX_ZOOM || items[0].id !== selectedId) &&
+        Math.abs(anchor.x - point.x) < 84 &&
+        Math.abs(anchor.y - point.y) < PIN_HEIGHT + 4,
+    );
+    if (group) group.items.push(product);
+    else groups.push({ point, items: [product] });
+  }
+  return groups;
+}
+
+function RentalPins({ products, selectedId, hoveredId, renderPin }) {
+  const map = useMap();
+  const [zoom, setZoom] = useState(() => map.getZoom());
+  useMapEvents({ zoomend: () => setZoom(map.getZoom()) });
+
+  const groups = useMemo(
+    () => groupPins(map, zoom, products, selectedId),
+    [map, zoom, products, selectedId],
+  );
+
+  return groups.flatMap(({ items }) =>
+    items.length === 1 || zoom >= MAX_ZOOM ? (
+      items.map((product, index) => renderPin(product, index))
+    ) : (
+      <ClusterMarker
+        key={`group-${items.map((item) => item.id).join("-")}`}
+        items={items}
+        active={items.some((item) => item.id === hoveredId)}
+      />
+    ),
+  );
+}
+
+function ClusterMarker({ items, active }) {
+  const map = useMap();
+  const bounds = useMemo(
+    () =>
+      L.latLngBounds(
+        items.map((item) => [Number(item.latitude), Number(item.longitude)]),
+      ),
+    [items],
+  );
+  const icon = useMemo(
+    () =>
+      L.divIcon({
+        className: "rental-price-marker",
+        html: `<span class="is-group${active ? " is-active" : ""}">${items.length} rentals</span>`,
+        iconSize: [92, PIN_HEIGHT],
+        iconAnchor: [46, PIN_HEIGHT + 6],
+      }),
+    [items.length, active],
+  );
+  return (
+    <Marker
+      position={bounds.getCenter()}
+      icon={icon}
+      title={`Zoom in to ${items.length} rentals`}
+      zIndexOffset={active ? 1000 : 0}
+      eventHandlers={{
+        click: () =>
+          map.flyToBounds(bounds, {
+            padding: [90, 90],
+            maxZoom: MAX_ZOOM,
+            duration: 0.7,
+            animate: !prefersReducedMotion(),
+          }),
+      }}
+    />
+  );
 }
 
 function RentalPopup({ children }) {
   const map = useMap();
   const [size, setSize] = useState(() => map.getSize());
   const popupRef = useRef(null);
+  // Phones hide the category bar while a popup is open; wider screens keep it.
+  const topPadding = window.innerWidth < 768 ? 12 : 72;
+  // Leave room for the pin, the popup tip and the bottom padding.
+  const maxHeight = Math.max(120, size.y - topPadding - 130);
 
   useEffect(() => {
     const onResize = () => setSize(map.getSize());
@@ -285,62 +334,81 @@ function RentalPopup({ children }) {
     Object.assign(popup.options, {
       minWidth: Math.min(208, Math.max(120, size.x - 64)),
       maxWidth: Math.min(260, Math.max(120, size.x - 64)),
-      maxHeight: Math.max(120, size.y - 130),
+      maxHeight,
+      autoPanPaddingTopLeft: [12, topPadding],
     });
     popup.update();
-  }, [size]);
+  }, [size, maxHeight, topPadding]);
+
+  // React Leaflet updates an open popup on every render, and Leaflet pans on
+  // every update. Panning refetches listings, so that would never settle: keep
+  // autoPan off except for one pass after opening.
+  const eventHandlers = useMemo(
+    () => ({
+      add: ({ target: popup }) =>
+        requestAnimationFrame(() => {
+          if (!popup.isOpen()) return;
+          popup.options.autoPan = true;
+          popup.update();
+          popup.options.autoPan = false;
+        }),
+    }),
+    [],
+  );
 
   return (
     <Popup
       ref={popupRef}
+      autoPan={false}
+      eventHandlers={eventHandlers}
       className="rental-map-popup"
       minWidth={Math.min(208, Math.max(120, size.x - 64))}
       maxWidth={Math.min(260, Math.max(120, size.x - 64))}
-      maxHeight={Math.max(120, size.y - 130)}
-      autoPanPaddingTopLeft={[12, 12]}
+      maxHeight={maxHeight}
+      autoPanPaddingTopLeft={[12, topPadding]}
       autoPanPaddingBottomRight={[12, 52]}
-      keepInView
     >
       {children}
     </Popup>
   );
 }
 
-function EquipmentMarker({ product, active, children, ...props }) {
+function EquipmentMarker({
+  product,
+  active,
+  stackIndex,
+  markerRef,
+  children,
+  ...props
+}) {
   const position = useMemo(
     () => [Number(product.latitude), Number(product.longitude)],
     [product.latitude, product.longitude],
   );
   const icon = useMemo(
-    () => priceIcon(product.price_per_day, active),
-    [product.price_per_day, active],
+    () => priceIcon(product.price_per_day, active, stackIndex),
+    [product.price_per_day, active, stackIndex],
   );
   return (
-    <Marker position={position} icon={icon} {...props}>
+    <Marker ref={markerRef} position={position} icon={icon} {...props}>
       {children}
     </Marker>
   );
 }
 
 const RADIUS_OPTIONS = [
-  { label: "All", value: null },
-  { label: "500 m", value: 0.5 },
-  { label: "1 km", value: 1 },
-  { label: "2 km", value: 2 },
-  { label: "5 km", value: 5 },
-  { label: "10 km", value: 10 },
-  { label: "15 km", value: 15 },
+  { label: "Any distance", value: null },
+  { label: "Within 500 m", value: 0.5 },
+  { label: "Within 1 km", value: 1 },
+  { label: "Within 2 km", value: 2 },
+  { label: "Within 5 km", value: 5 },
+  { label: "Within 10 km", value: 10 },
+  { label: "Within 15 km", value: 15 },
 ];
 
-// Custom User Location Pulsing Icon
 const userBeaconIcon = L.divIcon({
   className: "user-beacon-marker",
-  html: `
-    <div style="position: relative; display: flex; align-items: center; justify-content: center; width: 28px; height: 28px;">
-      <div style="position: absolute; width: 32px; height: 32px; border-radius: 50%; background-color: rgba(30, 58, 138, 0.35); animation: ping 1.5s cubic-bezier(0, 0, 0.2, 1) infinite;"></div>
-      <div style="width: 16px; height: 16px; border-radius: 50%; background-color: #1e3a8a; border: 3px solid #ffffff; box-shadow: 0 2px 10px rgba(0,0,0,0.35); z-index: 10;"></div>
-    </div>
-  `,
+  html: "<span></span>",
   iconSize: [28, 28],
   iconAnchor: [14, 14],
 });
@@ -387,7 +455,7 @@ function MapDivider({ stacked = false }) {
           ? event.clientY - rect.top - workspace.clientTop
           : event.clientX - rect.left - workspace.clientLeft;
         // Matches the pane limits in MapSearch.css.
-        const minimum = stacked ? 260 : 300;
+        const minimum = stacked ? 260 : 360;
         const maximum = stacked ? 620 : workspace.clientWidth * 0.65;
         resize(handle, 100 * (distance - dragOffset.current - minimum) / (maximum - minimum));
       }}
@@ -407,7 +475,7 @@ function MapDivider({ stacked = false }) {
 }
 
 // Helper component to handle map instance and smooth fly-to
-function MapController({ flyTarget, onBoundsChange }) {
+function MapController({ flyTarget, onBoundsChange, onArrive }) {
   const map = useMap();
   useEffect(() => {
     const observer = new ResizeObserver(() =>
@@ -418,18 +486,14 @@ function MapController({ flyTarget, onBoundsChange }) {
   }, [map]);
 
   useEffect(() => {
-    if (
-      flyTarget &&
-      flyTarget.coords &&
-      flyTarget.coords[0] &&
-      flyTarget.coords[1]
-    ) {
-      map.flyTo(flyTarget.coords, flyTarget.zoom || 14, {
-        duration: 0.7,
-        animate: !window.matchMedia("(prefers-reduced-motion: reduce)").matches,
-      });
-    }
-  }, [flyTarget, map]);
+    if (!flyTarget) return undefined;
+    const options = { duration: 0.7, animate: !prefersReducedMotion() };
+    const arrive = () => onArrive(flyTarget.openId);
+    if (flyTarget.openId) map.once("moveend", arrive);
+    if (flyTarget.bounds) map.flyToBounds(flyTarget.bounds, options);
+    else map.flyTo(flyTarget.coords, flyTarget.zoom || 14, options);
+    return () => map.off("moveend", arrive);
+  }, [flyTarget, map, onArrive]);
 
   useMapEvents({
     moveend: () => {
@@ -459,6 +523,9 @@ function MapClickHandler({ active, onSelectLocation }) {
   });
   return null;
 }
+
+// Leave room around the town so edge pins and their popups can be centered.
+const PAN_LIMITS = L.latLngBounds(ROXAS_BOUNDS).pad(0.35);
 
 export default function MapSearch() {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -505,13 +572,11 @@ export default function MapSearch() {
   const [hoveredId, setHoveredId] = useState(null);
   const [selectedId, setSelectedId] = useState(null);
   const cardRefs = useRef({});
+  const markerRefs = useRef({});
+  const openPopup = useCallback((id) => {
+    markerRefs.current[id]?.openPopup();
+  }, []);
 
-  // Developer Debug Inspector State (hidden by default in production)
-  const [showDebugInspector, setShowDebugInspector] = useState(false);
-  const [isInspectorMinimized, setIsInspectorMinimized] = useState(false);
-
-  // Default center: Roxas Poblacion, Oriental Mindoro
-  const defaultCenter = ROXAS_CENTER;
 
   // Auto-prompt GPS on initial mount with enableHighAccuracy: true
   useEffect(() => {
@@ -520,12 +585,8 @@ export default function MapSearch() {
         ? getBarangayCoordinates(barangayParam)
         : customerCoords;
       setUserLocation(initialCoords);
-      setFlyTarget({
-        coords: barangayParam
-          ? getBarangayCoordinates(barangayParam)
-          : customerCoords,
-        zoom: 14,
-      });
+      // Otherwise the map opens on the whole town, so every listing shows.
+      if (barangayParam) setFlyTarget({ coords: initialCoords, zoom: 14 });
     } else {
       // Prompt user for high-accuracy browser geolocation
       requestCustomerLocation(true)
@@ -579,7 +640,11 @@ export default function MapSearch() {
         const lat = Number(restoredProduct.latitude);
         const lng = Number(restoredProduct.longitude);
         if (Number.isFinite(lat) && Number.isFinite(lng) && lat !== 0 && lng !== 0) {
-          setFlyTarget({ coords: [lat, lng], zoom: 15 });
+          setFlyTarget({
+            coords: [lat, lng],
+            zoom: 15,
+            openId: restoredProduct.id,
+          });
         }
       })
       .catch(() => {
@@ -624,9 +689,15 @@ export default function MapSearch() {
       setFlyTarget({ coords: bCoords, zoom: 15 });
     } else {
       newParams.delete("barangay");
-      setFlyTarget({ coords: ROXAS_CENTER, zoom: 13 });
+      setFlyTarget({ bounds: ROXAS_BOUNDS });
     }
     setSearchParams(newParams);
+  };
+
+  const handleRadiusSelect = (radius) => {
+    setSelectedRadius(radius);
+    if (radius)
+      setFlyTarget({ bounds: L.latLng(userLocation).toBounds(radius * 2000) });
   };
 
   // High Accuracy Browser GPS Trigger - Calibrated strictly for Roxas
@@ -715,13 +786,13 @@ export default function MapSearch() {
         setIsManualPinMode(false);
       } else {
         toast.error(
-          'Location not found in Roxas. Select a Barangay or click "Pin on Map".',
+          'Location not found in Roxas. Select a Barangay or click "Choose on map".',
         );
       }
     } catch (err) {
       console.warn("Manual geocode search failed:", err);
       toast.error(
-        'Search failed. You can click "Pin on Map" to drop your pin directly.',
+        'Search failed. You can click "Choose on map" to drop your pin directly.',
       );
     } finally {
       setSearchingManual(false);
@@ -803,11 +874,6 @@ export default function MapSearch() {
     retry,
   ]);
 
-  // Center for the radius circle overlay
-  const circleCenter =
-    userLocation ||
-    (bounds ? [bounds.centerLat, bounds.centerLng] : defaultCenter);
-
   // The focused listing stays in the list and on the map even if a viewport
   // refresh finishes before Leaflet has reported its new bounds.
   const mapProducts = useMemo(() => {
@@ -836,29 +902,15 @@ export default function MapSearch() {
     if (product) focusProduct(product);
     const cardEl = cardRefs.current[id];
     if (cardEl) {
-      cardEl.scrollIntoView({ behavior: "smooth", block: "center" });
+      // Scroll the list only. On phones the list sits below the map, and moving
+      // the page would hide the popup that just opened.
+      const list = cardEl.parentElement;
+      list.scrollTo({
+        top: cardEl.offsetTop - list.offsetTop,
+        behavior: prefersReducedMotion() ? "auto" : "smooth",
+      });
     }
   };
-
-  // Determine active item for Developer Inspector
-  const activeProduct =
-    mapProducts.find((p) => p.id === (hoveredId || selectedId)) ||
-    mapProducts[0] ||
-    null;
-
-  // Real-time calculated Haversine distance for Developer Inspector
-  const activeDistanceKm =
-    userLocation &&
-    activeProduct &&
-    activeProduct.latitude &&
-    activeProduct.longitude
-      ? calculateDistance(
-          userLocation[0],
-          userLocation[1],
-          activeProduct.latitude,
-          activeProduct.longitude,
-        )
-      : null;
 
   const browseParams = new URLSearchParams();
   if (selectedCategory) browseParams.set("category", selectedCategory);
@@ -871,7 +923,7 @@ export default function MapSearch() {
     setSearchParams({});
     setSelectedId(null);
     setFocusedProduct(null);
-    setFlyTarget({ coords: ROXAS_CENTER, zoom: 13 });
+    setFlyTarget({ bounds: ROXAS_BOUNDS });
   }
   function showProductOnMap(product) {
     focusProduct(product);
@@ -879,6 +931,7 @@ export default function MapSearch() {
       setFlyTarget({
         coords: [Number(product.latitude), Number(product.longitude)],
         zoom: 15,
+        openId: product.id,
       });
       if (window.innerWidth < 768)
         mapPanelRef.current?.scrollIntoView({
@@ -888,616 +941,374 @@ export default function MapSearch() {
     }
   }
 
+  const searching = loading || restoringFocusedProduct;
+  const hasFilters = Boolean(
+    selectedCategory || selectedBarangay || selectedRadius,
+  );
+  const locationOpen = showManualBar || permissionDenied;
+  const distanceTo = (product) =>
+    userLocation
+      ? formatDistance(
+          calculateDistance(
+            ...userLocation,
+            product.latitude,
+            product.longitude,
+          ),
+        )
+      : null;
+  const closeLocationControls = () => {
+    setShowManualBar(false);
+    setPermissionDenied(false);
+    setIsManualPinMode(false);
+  };
+
   return (
     <div className="map-explorer">
-      <div className="map-explorer-container">
-        <header className="map-page-heading">
-          <div>
-            <h1>Great gear. Closer than you think.</h1>
-            <p>
-              Find local equipment and choose a pickup spot that works for you.
-            </p>
-          </div>
-          <div className="map-view-switch">
-            <Link to={browseUrl}>
-              <LayoutGrid size={16} />
-              List
-            </Link>
-            <span aria-current="page">
-              <MapPin size={16} />
-              Map
-            </span>
-          </div>
-        </header>
-        <div className="map-toolbar">
-          <div className="map-location-controls">
-            <label className="map-barangay">
-              <MapPin size={20} />
-              <span>
-                <span className="map-control-label">Search area</span>
-                <select
-                  aria-label="Search barangay"
-                  value={selectedBarangay}
-                  onChange={(e) => handleBarangaySelect(e.target.value)}
-                >
-                  <option value="">All barangays, Roxas</option>
-                  {ROXAS_BARANGAYS.map((b) => (
-                    <option key={b.name} value={b.name}>
-                      {b.name}
-                    </option>
-                  ))}
-                </select>
+      <section
+        id="rental-results-panel"
+        className="map-panel"
+        aria-label="Rentals on the map"
+      >
+        <div className="map-search">
+          <header className="map-heading">
+            <h1>Rentals in Roxas</h1>
+            <div className="map-view-switch">
+              <Link to={browseUrl}>
+                <LayoutGrid size={15} />
+                List
+              </Link>
+              <span aria-current="page">
+                <MapPin size={15} />
+                Map
               </span>
+            </div>
+          </header>
+
+          <div className="map-fields">
+            <label>
+              <span>Area</span>
+              <select
+                value={selectedBarangay}
+                onChange={(e) => handleBarangaySelect(e.target.value)}
+              >
+                <option value="">All barangays</option>
+                {ROXAS_BARANGAYS.map((b) => (
+                  <option key={b.name} value={b.name}>
+                    {b.name}
+                  </option>
+                ))}
+              </select>
             </label>
-            <button
-              className="map-control-button"
-              onClick={handleLocateMe}
-              disabled={locating}
-            >
+            <label>
+              <span>From search point</span>
+              <select
+                value={selectedRadius ?? ""}
+                onChange={(e) =>
+                  handleRadiusSelect(
+                    e.target.value ? Number(e.target.value) : null,
+                  )
+                }
+              >
+                {RADIUS_OPTIONS.map((opt) => (
+                  <option key={opt.label} value={opt.value ?? ""}>
+                    {opt.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
+
+          <div className="map-location-actions">
+            <button type="button" onClick={handleLocateMe} disabled={locating}>
               <LocateFixed
-                size={17}
+                size={16}
                 className={locating ? "animate-spin" : ""}
               />
               {locating ? "Locating…" : "Use my location"}
             </button>
             <button
-              className={
-                showManualBar
-                  ? "map-control-button is-active"
-                  : "map-control-button"
-              }
-              aria-expanded={showManualBar || permissionDenied}
+              type="button"
+              aria-expanded={locationOpen}
               aria-controls="manual-location-controls"
-              onClick={() => {
-                setShowManualBar((v) => !v);
-                setPermissionDenied(false);
-                setIsManualPinMode(false);
-              }}
+              onClick={() =>
+                locationOpen ? closeLocationControls() : setShowManualBar(true)
+              }
             >
-              <Compass size={17} />
+              <MapPin size={16} />
               Set location
             </button>
-            <div className="map-radius">
-              <span className="map-control-label">
-                Distance from search point
-              </span>
-              <div role="group" aria-label="Search radius">
-                {RADIUS_OPTIONS.map((opt) => (
-                  <button
-                    key={opt.label}
-                    aria-pressed={selectedRadius === opt.value}
-                    onClick={() => setSelectedRadius(opt.value)}
-                    className={selectedRadius === opt.value ? "is-active" : ""}
-                  >
-                    {opt.label}
-                  </button>
-                ))}
-              </div>
-            </div>
           </div>
+
+          {locationOpen && (
+            <div id="manual-location-controls" className="map-manual">
+              <p>
+                {permissionDenied
+                  ? "We can’t access your location. Search for a landmark or choose a point on the map."
+                  : "Search for a landmark or choose a point on the map."}
+              </p>
+              <button
+                type="button"
+                className="map-manual-close"
+                onClick={closeLocationControls}
+                aria-label="Close location controls"
+              >
+                <X size={16} />
+              </button>
+              <form onSubmit={handleManualSearch}>
+                <Search size={16} aria-hidden="true" />
+                <input
+                  type="text"
+                  value={manualQuery}
+                  onChange={(e) => setManualQuery(e.target.value)}
+                  aria-label="Roxas landmark"
+                  placeholder="Roxas municipal hall"
+                />
+                <button type="submit" disabled={searchingManual}>
+                  {searchingManual ? "Finding…" : "Find"}
+                </button>
+              </form>
+              <button
+                type="button"
+                className="map-manual-pin"
+                aria-pressed={isManualPinMode}
+                onClick={() => {
+                  setIsManualPinMode((v) => !v);
+                  if (!isManualPinMode && window.innerWidth < 768)
+                    mapPanelRef.current?.scrollIntoView({
+                      behavior: "smooth",
+                      block: "center",
+                    });
+                }}
+              >
+                <Crosshair size={16} />
+                {isManualPinMode ? "Stop choosing" : "Choose on map"}
+              </button>
+            </div>
+          )}
+        </div>
+
+        <div className="map-results">
+          <div className="map-results-header">
+            <p role="status">
+              {searching
+                ? "Searching this area…"
+                : loadError
+                  ? "Unable to load listings"
+                  : `${mapProducts.length} ${mapProducts.length === 1 ? "rental" : "rentals"} in this area`}
+            </p>
+            {hasFilters && (
+              <button type="button" onClick={resetFilters}>
+                <RotateCcw size={14} />
+                Reset filters
+              </button>
+            )}
+          </div>
+          <div className="map-result-cards">
+            {loadError ? (
+              <div className="map-empty" role="alert">
+                <AlertCircle size={26} />
+                <h2>Listings didn’t load</h2>
+                <p>Check your connection, then try again.</p>
+                <button type="button" onClick={() => setRetry((n) => n + 1)}>
+                  Try again
+                </button>
+              </div>
+            ) : searching && !mapProducts.length ? (
+              <div className="map-empty">
+                <LoadingSpinner />
+              </div>
+            ) : mapProducts.length === 0 ? (
+              <div className="map-empty">
+                <MapPin size={26} />
+                <h2>No rentals in this area</h2>
+                <p>Zoom out, widen the distance or try another category.</p>
+                <button type="button" onClick={resetFilters}>
+                  Show all rentals
+                </button>
+              </div>
+            ) : (
+              <>
+                {mapProducts.map((product) => (
+                  <MapRentalCard
+                    key={product.id}
+                    product={product}
+                    distance={distanceTo(product)}
+                    selected={selectedId === product.id}
+                    onSelect={() => showProductOnMap(product)}
+                    onHover={() => setHoveredId(product.id)}
+                    onLeave={() => setHoveredId(null)}
+                    cardRef={(el) => (cardRefs.current[product.id] = el)}
+                  />
+                ))}
+                <p className="map-distance-note">
+                  Distances are straight lines from your search point.
+                </p>
+              </>
+            )}
+          </div>
+        </div>
+      </section>
+
+      <MapDivider />
+      <MapDivider stacked />
+      <div
+        ref={mapPanelRef}
+        id="rental-map-panel"
+        className={`map-canvas-panel${isManualPinMode ? " is-pinning" : ""}`}
+        role="region"
+        aria-label="Equipment map"
+      >
+        {isManualPinMode ? (
+          <p className="map-pin-guide" role="status">
+            <Crosshair size={16} />
+            Choose a point in Roxas
+          </p>
+        ) : (
           <nav className="map-categories" aria-label="Map equipment categories">
             {CATEGORIES.map((cat) => {
               const Icon = cat.icon;
               return (
                 <button
+                  type="button"
                   key={cat.id}
                   aria-pressed={selectedCategory === cat.id}
                   onClick={() => handleCategorySelect(cat.id)}
-                  className={selectedCategory === cat.id ? "is-active" : ""}
                 >
-                  <Icon size={18} />
+                  <Icon size={16} />
                   {cat.label}
                 </button>
               );
             })}
           </nav>
-          {/* ── PERMISSION DENIED OR MANUAL LOCATION BAR ── */}
-          {(showManualBar || permissionDenied) && (
-            <div id="manual-location-controls" className="map-manual-controls">
-              <div className="flex items-center gap-2 text-xs text-amber-900 font-medium">
-                <AlertCircle className="w-4 h-4 text-amber-600 flex-shrink-0" />
-                <span>
-                  {permissionDenied
-                    ? "Location access denied or unavailable. Search a Roxas landmark or choose a point on the map."
-                    : "Search a Roxas landmark or choose a point on the map."}
-                </span>
-              </div>
+        )}
+        <MapContainer
+          bounds={ROXAS_BOUNDS}
+          minZoom={11}
+          maxZoom={MAX_ZOOM}
+          zoomSnap={0.25}
+          zoomControl={false}
+          maxBounds={PAN_LIMITS}
+          maxBoundsViscosity={1.0}
+          style={{ width: "100%", height: "100%" }}
+          whenReady={(e) => {
+            const map = e.target;
+            const b = map.getBounds();
+            setBounds({
+              minLat: b.getSouth(),
+              maxLat: b.getNorth(),
+              minLng: b.getWest(),
+              maxLng: b.getEast(),
+              centerLat: map.getCenter().lat,
+              centerLng: map.getCenter().lng,
+            });
+          }}
+        >
+          <RoxasBasemap switchPosition="bottomleft" />
+          <ZoomControl position="bottomright" />
 
-              <div className="flex items-center gap-2 w-full sm:w-auto">
-                <form
-                  onSubmit={handleManualSearch}
-                  className="relative flex-1 sm:w-64"
-                >
-                  <input
-                    type="text"
-                    value={manualQuery}
-                    onChange={(e) => setManualQuery(e.target.value)}
-                    aria-label="Roxas landmark"
-                    placeholder="e.g. Roxas municipal hall"
-                    className="w-full pl-8 pr-16 py-1.5 text-xs bg-white border border-amber-300 rounded-lg outline-none focus:ring-1 focus:ring-amber-500 text-gray-800"
-                  />
+          <MapController
+            flyTarget={flyTarget}
+            onBoundsChange={setBounds}
+            onArrive={openPopup}
+          />
+          <MapClickHandler
+            active={isManualPinMode}
+            onSelectLocation={handleSelectMapPoint}
+          />
 
-                  <Search className="w-3.5 h-3.5 text-gray-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-                  <button
-                    type="submit"
-                    disabled={searchingManual}
-                    className="absolute right-1 top-1/2 -translate-y-1/2 text-[10px] font-bold bg-[#1e3a8a] text-white px-2 py-0.5 rounded cursor-pointer hover:bg-blue-800 disabled:opacity-50"
-                  >
-                    {searchingManual ? "Finding…" : "Find"}
-                  </button>
-                </form>
-
-                <button
-                  type="button"
-                  onClick={() => {
-                    setIsManualPinMode((v) => !v);
-                    mapPanelRef.current?.scrollIntoView({
-                      behavior: "smooth",
-                      block: "center",
-                    });
-                    if (!isManualPinMode)
-                      toast.success(
-                        "Click anywhere on the map to set your location",
-                      );
-                  }}
-                  className={`text-xs font-semibold px-2.5 py-1.5 rounded-lg border transition whitespace-nowrap cursor-pointer flex items-center gap-1 ${
-                    isManualPinMode
-                      ? "bg-amber-600 text-white border-amber-700 animate-pulse"
-                      : "bg-white text-gray-700 border-amber-300 hover:bg-amber-100/50"
-                  }`}
-                >
-                  <Crosshair className="w-3.5 h-3.5" />
-                  <span>
-                    {isManualPinMode ? "Click on Map Now" : "Pin on Map"}
-                  </span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => {
-                    setShowManualBar(false);
-                    setPermissionDenied(false);
-                    setIsManualPinMode(false);
-                  }}
-                  aria-label="Close location controls"
-                  className="text-gray-400 hover:text-gray-600 p-2 cursor-pointer"
-                >
-                  <X className="w-4 h-4" />
-                </button>
-              </div>
-            </div>
-          )}
-        </div>
-
-        <div className="map-workspace">
-          <section id="rental-results-panel" className="map-results-panel" aria-label="Nearby equipment">
-            <div className="map-results-header">
-              <div>
-                <h2>Nearby equipment</h2>
-                <p role="status">
-                  {loading || restoringFocusedProduct
-                    ? "Searching this area…"
-                    : loadError
-                      ? "Unable to load listings"
-                      : mapProducts.length +
-                        (mapProducts.length === 1
-                          ? " listing in view"
-                          : " listings in view")}
-                  {selectedRadius ? " · Within " + selectedRadius + " km" : ""}
-                </p>
-              </div>
-              <button
-                onClick={resetFilters}
-                aria-label="Reset map filters"
-                title="Reset filters"
-              >
-                <RotateCcw size={17} />
-              </button>
-            </div>
-            <p className="map-results-hint">
-              Select a price pin or a listing to explore.
-            </p>
-            <div className="map-result-cards">
-              {loadError ? (
-                <div className="map-empty" role="alert">
-                  <AlertCircle size={28} />
-                  <h3>Let’s try that again</h3>
-                  <p>{loadError}</p>
-                  <button onClick={() => setRetry((n) => n + 1)}>Retry</button>
-                </div>
-              ) : (loading || restoringFocusedProduct) && !mapProducts.length ? (
-                <div className="map-empty" role="status">
-                  <LoadingSpinner />
-                  <p>Finding equipment nearby…</p>
-                </div>
-              ) : mapProducts.length === 0 ? (
-                <div className="map-empty">
-                  <MapPin size={30} />
-                  <h3>No equipment in this area</h3>
-                  <p>
-                    Try a wider radius, move the map, or explore another
-                    category.
-                  </p>
-                  <button onClick={resetFilters}>Reset filters</button>
-                </div>
-              ) : (
-                mapProducts.map((product) => {
-                  const distance = userLocation
-                    ? formatDistance(
-                        calculateDistance(
-                          ...userLocation,
-                          product.latitude,
-                          product.longitude,
-                        ),
-                      )
-                    : null;
-                  return (
-                    <MapRentalCard
-                      key={product.id}
-                      product={product}
-                      distance={distance}
-                      selected={selectedId === product.id}
-                      onSelect={() => showProductOnMap(product)}
-                      onHover={() => setHoveredId(product.id)}
-                      onLeave={() => setHoveredId(null)}
-                      cardRef={(el) => (cardRefs.current[product.id] = el)}
-                    />
-                  );
-                })
-              )}
-            </div>
-            <div className="map-results-footer">
-              <Compass size={17} />
-              <span>
-                Distances are straight-line estimates from your search point.
-              </span>
-            </div>
-          </section>
-
-          {/* Right Side: Leaflet Interactive Map */}
-          <MapDivider />
-          <MapDivider stacked />
-          <div
-            ref={mapPanelRef}
-            id="rental-map-panel"
-            className={`map-canvas-panel ${isManualPinMode ? "is-pinning" : ""}`}
-            aria-label="Equipment map"
-          >
-            <div className="map-canvas-caption">
-              <span className="map-legend-dot" />
-              <span>
-                {isGpsSource ? "GPS search point" : "Selected search point"}
-              </span>
-              <span className="map-caption-divider" />
-              <span>Move the map to explore</span>
-            </div>
-            <MapContainer
-              center={defaultCenter}
-              zoom={13}
-              minZoom={12}
-              maxZoom={18}
-              maxBounds={ROXAS_BOUNDS}
-              maxBoundsViscosity={1.0}
-              style={{ width: "100%", height: "100%" }}
-              whenReady={(e) => {
-                const map = e.target;
-                const b = map.getBounds();
-                setBounds({
-                  minLat: b.getSouth(),
-                  maxLat: b.getNorth(),
-                  minLng: b.getWest(),
-                  maxLng: b.getEast(),
-                  centerLat: map.getCenter().lat,
-                  centerLng: map.getCenter().lng,
-                });
+          {selectedRadius && (
+            <Circle
+              center={userLocation}
+              radius={selectedRadius * 1000}
+              interactive={false}
+              pathOptions={{
+                color: "#14263f",
+                fillColor: "#f8d785",
+                fillOpacity: 0.16,
+                weight: 2,
+                dashArray: "6, 6",
               }}
+            />
+          )}
+
+          {userLocation && (
+            <Marker
+              position={userLocation}
+              icon={userBeaconIcon}
+              title={isGpsSource ? "Your location" : "Your search point"}
+              zIndexOffset={-1000}
             >
-              <RoxasBasemap />
+              <Popup>
+                <strong>
+                  {isGpsSource ? "Your location" : "Your search point"}
+                </strong>
+                <br />
+                Distances are measured from here.
+              </Popup>
+            </Marker>
+          )}
 
-              <MapController flyTarget={flyTarget} onBoundsChange={setBounds} />
-              <MapClickHandler
-                active={isManualPinMode}
-                onSelectLocation={handleSelectMapPoint}
-              />
-
-              {/* Radius Overlay Circle */}
-              {selectedRadius && circleCenter && (
-                <Circle
-                  center={circleCenter}
-                  radius={selectedRadius * 1000}
-                  pathOptions={{
-                    color: "#1e3a8a",
-                    fillColor: "#3b82f6",
-                    fillOpacity: 0.12,
-                    weight: 2,
-                    dashArray: "6, 6",
+          <RentalPins
+            products={mapProducts}
+            selectedId={selectedId}
+            hoveredId={hoveredId}
+            renderPin={(product, stackIndex) => {
+              const active =
+                hoveredId === product.id || selectedId === product.id;
+              const distance = distanceTo(product);
+              return (
+                <EquipmentMarker
+                  key={product.id}
+                  product={product}
+                  active={active}
+                  stackIndex={stackIndex}
+                  markerRef={(marker) => {
+                    markerRefs.current[product.id] = marker;
                   }}
-                />
-              )}
-
-              {/* User GPS Location Beacon */}
-              {userLocation && (
-                <Marker position={userLocation} icon={userBeaconIcon}>
-                  <Popup className="rounded-xl overflow-hidden">
-                    <div className="text-center p-1.5 font-sans">
-                      <p className="font-bold text-gray-900 text-xs flex items-center justify-center gap-1">
-                        <span>📍</span>
-                        <span>
-                          {isGpsSource
-                            ? "Your GPS location"
-                            : "Your search point"}
-                        </span>
+                  title={`${product.title}, ${formatPrice(product.price_per_day)} per day`}
+                  zIndexOffset={active ? 1000 : 0}
+                  eventHandlers={{
+                    click: () => handleMarkerClick(product.id),
+                  }}
+                >
+                  <RentalPopup>
+                    <div className="rental-map-popup-body">
+                      <img
+                        src={
+                          apiAssetUrl(product.primary_image) ||
+                          "/placeholder.svg"
+                        }
+                        alt=""
+                        onError={showPlaceholder}
+                      />
+                      <h2>{product.title}</h2>
+                      <p>
+                        {product.barangay || product.location || "Roxas"}
+                        {distance && `, ${distance}`}
                       </p>
-                      <p className="text-[11px] text-gray-500 mt-0.5">
-                        {isGpsSource
-                          ? "High-Accuracy Browser GPS"
-                          : "Selected Roxas reference location"}
+                      <p className="rental-map-popup-price">
+                        <strong>{formatPrice(product.price_per_day)}</strong>{" "}
+                        per day
                       </p>
-                      <p className="text-[10px] font-mono text-gray-400 mt-1">
-                        {userLocation[0].toFixed(5)},{" "}
-                        {userLocation[1].toFixed(5)}
-                      </p>
+                      <Link to={`/product/${product.id}`}>
+                        View details <ArrowRight size={15} />
+                      </Link>
                     </div>
-                  </Popup>
-                </Marker>
-              )}
-
-              {/* Product Markers with Rich Popups */}
-              {mapProducts.map((product) => {
-                if (!product.latitude || !product.longitude) return null;
-                const isHovered = hoveredId === product.id;
-                const isSelected = selectedId === product.id;
-                const distText = userLocation
-                  ? formatDistance(
-                      calculateDistance(
-                        ...userLocation,
-                        product.latitude,
-                        product.longitude,
-                      ),
-                    )
-                  : null;
-
-                return (
-                  <EquipmentMarker
-                    key={product.id}
-                    product={product}
-                    active={isHovered || isSelected}
-                    title={product.title}
-                    alt={`Show ${product.title}, ₱${Number(product.price_per_day).toLocaleString("en-PH")} per day`}
-                    zIndexOffset={isSelected || isHovered ? 1000 : 0}
-                    eventHandlers={{
-                      click: () => handleMarkerClick(product.id),
-                    }}
-                  >
-                    <RentalPopup>
-                      <div className="rental-map-popup-body">
-                        <div className="rental-map-popup-photo">
-                          <img
-                            src={
-                              product.primary_image
-                                ? product.primary_image.startsWith("http")
-                                  ? product.primary_image
-                                  : apiAssetUrl(product.primary_image)
-                                : "/placeholder.svg"
-                            }
-                            alt={product.title}
-                          />
-                          <span className="rental-map-popup-category">
-                            {product.category}
-                          </span>
-                          <span
-                            className={`rental-map-popup-availability${product.availability === "available" ? " is-available" : ""}`}
-                          >
-                            {product.availability === "available"
-                              ? "Available"
-                              : "Check availability"}
-                          </span>
-                        </div>
-
-                        <span className="rental-map-popup-code">
-                          {getListingCode(product)}
-                        </span>
-                        <h4 className="rental-map-popup-title">
-                          {product.title}
-                        </h4>
-                        <p className="rental-map-popup-supplier">
-                          Listed by <strong>{product.supplier_name || "Local supplier"}</strong>
-                        </p>
-                        {distText && (
-                          <div className="rental-map-popup-distance">
-                            <Navigation size={13} />
-                            <span>Distance</span>
-                            <strong>{distText}</strong>
-                          </div>
-                        )}
-
-                        <div className="rental-map-popup-location">
-                          <MapPin size={13} />
-                          <span>
-                            {product.barangay
-                              ? `Brgy. ${product.barangay}, Roxas, Oriental Mindoro`
-                              : product.location || "Roxas, Oriental Mindoro"}
-                          </span>
-                        </div>
-
-                        <div className="rental-map-popup-price">
-                          <strong>
-                            ₱{Number(product.price_per_day || 0).toLocaleString("en-PH")}
-                          </strong>
-                          <span>per day</span>
-                        </div>
-                        <div className="rental-map-popup-facts">
-                          <span>
-                            <CalendarDays size={13} />
-                            Min. {product.min_days || 1} day{(product.min_days || 1) === 1 ? "" : "s"}
-                          </span>
-                          <span>
-                            <Clock3 size={13} />
-                            Max. {product.max_days || 30} days
-                          </span>
-                          <span>
-                            <Star size={13} />
-                            {Number(product.avg_rating) > 0
-                              ? Number(product.avg_rating).toFixed(1)
-                              : "No reviews"}
-                          </span>
-                        </div>
-                        {product.specs && (
-                          <p className="rental-map-popup-specs" title={product.specs}>
-                            {product.specs}
-                          </p>
-                        )}
-
-                        <Link
-                          to={`/product/${product.id}`}
-                          className="rental-map-popup-link"
-                        >
-                          View details <ArrowRight size={16} />
-                        </Link>
-                      </div>
-                    </RentalPopup>
-                  </EquipmentMarker>
-                );
-              })}
-            </MapContainer>
-
-            {/* Floating Manual Pin Mode Guide Pill */}
-            {isManualPinMode && (
-              <div className="absolute top-4 left-1/2 -translate-x-1/2 z-[400] bg-amber-500 text-white px-4 py-2 rounded-full font-bold text-xs shadow-lg flex items-center gap-2 animate-bounce pointer-events-none">
-                <Crosshair className="w-4 h-4" />
-                <span>Click a point in Roxas to set your search location</span>
-              </div>
-            )}
-
-            {/* ══ DEVELOPER DEBUG PANEL: LOCATION INSPECTOR ══════════════ */}
-            {showDebugInspector && (
-              <div className="absolute bottom-4 right-4 z-[400] max-w-xs sm:max-w-sm w-full font-sans transition-all duration-300">
-                <div className="bg-slate-900/90 text-white backdrop-blur-md border border-slate-700/70 rounded-2xl p-3.5 shadow-2xl space-y-2">
-                  {/* Header */}
-                  <div className="flex items-center justify-between border-b border-slate-700/60 pb-2">
-                    <div className="flex items-center gap-1.5">
-                      <Bug className="w-4 h-4 text-amber-400" />
-                      <span className="font-bold text-xs tracking-wide">
-                        Location Inspector
-                      </span>
-                      <span className="text-[10px] bg-emerald-500/20 text-emerald-300 px-1.5 py-0.5 rounded font-mono">
-                        Live
-                      </span>
-                    </div>
-                    <button
-                      onClick={() => setIsInspectorMinimized((v) => !v)}
-                      className="text-slate-400 hover:text-white p-1 transition cursor-pointer"
-                      title={
-                        isInspectorMinimized
-                          ? "Expand inspector"
-                          : "Minimize inspector"
-                      }
-                    >
-                      {isInspectorMinimized ? (
-                        <ChevronUp className="w-3.5 h-3.5" />
-                      ) : (
-                        <ChevronDown className="w-3.5 h-3.5" />
-                      )}
-                    </button>
-                  </div>
-
-                  {!isInspectorMinimized && (
-                    <div className="space-y-2 text-[11px] pt-1">
-                      {/* User GPS Coordinates */}
-                      <div className="bg-slate-800/80 rounded-xl p-2 border border-slate-700/50">
-                        <div className="text-slate-400 font-medium flex items-center justify-between mb-1">
-                          <span>User Coordinates:</span>
-                          <span
-                            className={`text-[10px] px-1.5 py-0.2 rounded font-semibold ${
-                              isGpsSource
-                                ? "bg-emerald-900/60 text-emerald-300"
-                                : "bg-blue-900/60 text-blue-300"
-                            }`}
-                          >
-                            {userLocation
-                              ? isGpsSource
-                                ? "GPS (High Accuracy)"
-                                : "Manual Pin"
-                              : "Not Set"}
-                          </span>
-                        </div>
-                        <div className="font-mono text-emerald-400 font-bold">
-                          {userLocation
-                            ? `${userLocation[0].toFixed(6)}, ${userLocation[1].toFixed(6)}`
-                            : "Awaiting GPS prompt..."}
-                        </div>
-                      </div>
-
-                      {/* Active/Target Equipment Coordinates */}
-                      <div className="bg-slate-800/80 rounded-xl p-2 border border-slate-700/50">
-                        <div className="text-slate-400 font-medium truncate mb-1">
-                          Equipment:{" "}
-                          <span className="text-white font-semibold">
-                            {activeProduct
-                              ? activeProduct.title
-                              : "None selected"}
-                          </span>
-                        </div>
-                        {activeProduct ? (
-                          <>
-                            <div className="font-mono text-blue-400 font-bold mb-0.5">
-                              {activeProduct.latitude && activeProduct.longitude
-                                ? `${Number(activeProduct.latitude).toFixed(6)}, ${Number(activeProduct.longitude).toFixed(6)}`
-                                : "No GPS calibrated"}
-                            </div>
-                            <div className="text-emerald-300 text-[10px] font-semibold truncate">
-                              {activeProduct.barangay
-                                ? `Brgy. ${activeProduct.barangay}, Roxas`
-                                : "Roxas, Oriental Mindoro"}
-                            </div>
-                          </>
-                        ) : (
-                          <div className="text-slate-500 italic text-[10px]">
-                            Hover or click a card/pin
-                          </div>
-                        )}
-                      </div>
-
-                      {/* Calculated Haversine Distance */}
-                      <div className="bg-slate-800/80 rounded-xl p-2 border border-slate-700/50 flex items-center justify-between">
-                        <span className="text-slate-400 font-medium">
-                          Haversine Distance:
-                        </span>
-                        <span className="font-mono text-amber-300 font-extrabold text-xs">
-                          {activeDistanceKm != null
-                            ? `${activeDistanceKm.toFixed(3)} km (${Math.round(activeDistanceKm * 1000)} m)`
-                            : "N/A (No Coords)"}
-                        </span>
-                      </div>
-
-                      {/* Radius & Listings Count */}
-                      <div className="flex items-center justify-between text-slate-400 text-[10px] px-1 pt-0.5">
-                        <span>
-                          Radius:{" "}
-                          <strong className="text-white">
-                            {selectedRadius ? `${selectedRadius} km` : "All"}
-                          </strong>
-                        </span>
-                        <span>
-                          Barangay:{" "}
-                          <strong className="text-white">
-                            {selectedBarangay || "All"}
-                          </strong>
-                        </span>
-                        <span>
-                          Listings:{" "}
-                          <strong className="text-white">
-                            {mapProducts.length}
-                          </strong>
-                        </span>
-                      </div>
-                    </div>
-                  )}
-                </div>
-              </div>
-            )}
-          </div>
-        </div>
+                  </RentalPopup>
+                </EquipmentMarker>
+              );
+            }}
+          />
+        </MapContainer>
+        <button
+          type="button"
+          className="map-fit"
+          onClick={() => setFlyTarget({ bounds: ROXAS_BOUNDS })}
+          aria-label="Show all of Roxas"
+          title="Show all of Roxas"
+        >
+          <Maximize size={18} />
+        </button>
       </div>
     </div>
   );
