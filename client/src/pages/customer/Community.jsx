@@ -49,11 +49,11 @@ const filters = [
   ...topics,
 ];
 const loginState = { returnTo: "/community" };
-const panel = "rounded-2xl border border-stone-200 bg-white";
+const panel = "rw-surface";
 const postAction =
-  "inline-flex min-h-11 items-center gap-2 rounded-md bg-amber-400 px-4 text-sm font-bold text-slate-950 hover:bg-amber-300";
+  "inline-flex min-h-11 items-center gap-2 rounded-xl bg-[#14263f] px-4 text-sm font-semibold text-white hover:bg-[#233f74]";
 const darkAction =
-  "inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-slate-900 px-4 text-sm font-semibold text-white hover:bg-slate-700";
+  "inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-[#14263f] px-4 text-sm font-semibold text-white hover:bg-[#233f74]";
 
 function timeAgo(dateStr) {
   const seconds = (Date.now() - new Date(dateStr).getTime()) / 1000;
@@ -90,10 +90,10 @@ function CommunityPost({ post, user, onLike }) {
   }
 
   return (
-    <article className="border-b border-stone-300 py-4">
+    <article className={`${panel} px-5 pb-2 pt-5 sm:px-6`}>
       <header className="flex flex-wrap items-center gap-3">
         <span
-          className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-slate-100 text-sm font-bold text-slate-700"
+          className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[#f8f1e1] text-sm font-bold text-[#8a5a0b]"
           aria-hidden="true"
         >
           {initials || <UserRound size={17} />}
@@ -325,28 +325,27 @@ export default function Community() {
   };
 
   return (
-    <div className="mx-auto max-w-7xl px-4 pb-14 pt-5 sm:px-6 sm:pt-8 lg:px-8">
+    <div className="rw-page">
       <Helmet>
         <title>Community board | Rent-A-Way</title>
       </Helmet>
-      <header className="grid gap-4 border-b-4 border-slate-900 pb-4 sm:grid-cols-[1fr_1.5fr] sm:items-center">
-        <div>
-          <h1 className="font-serif text-5xl font-bold leading-none tracking-tight text-slate-950 lg:text-7xl">
-            Community board
-          </h1>
-          <p className="mt-3 flex items-center gap-2 font-medium text-slate-700">
+      <div className="rw-rise mx-auto max-w-7xl px-4 pb-16 pt-5 sm:px-6 sm:pt-8 lg:px-8">
+      <header className="rw-hero rw-hero--short">
+        <div className="rw-hero-copy">
+          <h1>Community board</h1>
+          <p className="mt-4 flex items-center gap-2 font-medium text-[#f6dfad]">
             <MapPin size={18} aria-hidden="true" /> Roxas, Oriental Mindoro
           </p>
         </div>
         <img
           src={communityPhoto}
           alt=""
-          className="h-28 w-full object-cover sm:h-44 lg:h-48"
+          className="rw-hero-photo"
         />
       </header>
-      <div className="mt-6 grid items-start gap-6 lg:grid-cols-[13rem_minmax(0,1fr)]">
-        <aside className="lg:border-r lg:border-stone-300 lg:pr-5">
-          <h2 className="font-serif text-2xl font-bold">Topics</h2>
+      <div className="mt-6 grid items-start gap-6 lg:grid-cols-[15rem_minmax(0,1fr)]">
+        <aside className="rw-surface p-4 lg:sticky lg:top-24">
+          <h2 className="px-1 text-lg font-bold tracking-tight">Topics</h2>
           <div
             role="group"
             aria-label="Filter posts by topic"
@@ -358,7 +357,7 @@ export default function Community() {
                 type="button"
                 aria-pressed={filter === value}
                 onClick={() => selectFilter(value)}
-                className={`inline-flex min-h-11 items-center gap-1.5 rounded-md px-2.5 text-xs font-semibold sm:px-3 sm:text-sm ${filter === value ? "bg-amber-200 text-slate-950" : "text-slate-700 hover:bg-white"}`}
+                className={`inline-flex min-h-11 items-center gap-2 rounded-xl px-3 text-sm font-semibold ${filter === value ? "bg-[#14263f] text-white" : "text-slate-700 hover:bg-[#f8f5ef]"}`}
               >
                 <Icon
                   size={15}
@@ -371,18 +370,18 @@ export default function Community() {
           </div>
           <Link
             to="/how-it-works"
-            className="mt-5 hidden min-h-11 items-center gap-2 text-sm font-semibold text-slate-700 hover:underline lg:flex"
+            className="mt-2 hidden min-h-11 px-3 items-center gap-2 text-sm font-semibold text-slate-700 hover:underline lg:flex"
           >
             <BookOpen size={16} /> How renting works
           </Link>
         </aside>
         <section className="min-w-0" aria-labelledby="community-feed">
-          <div className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-4">
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
             <h2
               ref={feedHeading}
               tabIndex={-1}
               id="community-feed"
-              className="scroll-mt-24 font-serif text-3xl font-bold tracking-tight"
+              className="scroll-mt-24 text-2xl font-bold tracking-tight"
             >
               Latest posts
             </h2>
@@ -409,8 +408,11 @@ export default function Community() {
               <CommunityComposer onPublished={onPublished} />
             </div>
           )}
-          {status === "ready" && posts.length > 0 ? (
-            <div className="space-y-3">
+          {status !== "error" && posts.length > 0 ? (
+            <div
+              aria-busy={status === "loading"}
+              className={`rw-feed space-y-4 ${status === "loading" ? "opacity-50" : ""}`}
+            >
               {posts.map((post) => (
                 <CommunityPost
                   key={post.id}
@@ -428,7 +430,7 @@ export default function Community() {
               retry={() => setRefresh((value) => value + 1)}
             />
           )}
-          {status === "ready" && totalPages > 1 && (
+          {status !== "error" && totalPages > 1 && (
             <nav
               aria-label="Feed pages"
               className="mt-5 flex items-center justify-between gap-2 text-sm"
@@ -455,6 +457,7 @@ export default function Community() {
             </nav>
           )}
         </section>
+      </div>
       </div>
     </div>
   );

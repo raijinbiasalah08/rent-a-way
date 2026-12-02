@@ -1,0 +1,447 @@
+/* Premium finish for Browse, loaded after Browse.css. Shares its tokens with
+   public-premium.css. */
+.browse-page.browse-layout-b {
+  --browse-ink: var(--rw-ink);
+  --browse-blue: #233f74;
+  padding-top: 36px;
+  background: var(--rw-paper);
+}
+.browse-layout-b .browse-container {
+  max-width: 1216px;
+}
+.browse-layout-b .browse-intro h1 {
+  font-size: clamp(30px, 4vw, 44px);
+  font-weight: 750;
+}
+.browse-layout-b .browse-intro-copy {
+  font-size: 16px;
+}
+.browse-layout-b .browse-search-bar {
+  gap: 8px;
+  padding: 8px;
+  border: 1px solid var(--rw-line);
+  border-radius: 20px;
+  background: #fff;
+  box-shadow: var(--rw-shadow);
+}
+.browse-layout-b .browse-search-field,
+.browse-layout-b .browse-location-field,
+.browse-layout-b .browse-date-picker,
+.browse-layout-b .browse-budget-picker {
+  border: 0;
+  border-radius: 13px;
+  background: #f8f5ef;
+  transition: background-color 180ms ease-out;
+}
+.browse-layout-b .browse-search-field:hover,
+.browse-layout-b .browse-location-field:hover,
+.browse-layout-b .browse-date-picker:hover,
+.browse-layout-b .browse-budget-picker:hover {
+  background: #f1ebe0;
+}
+.browse-layout-b .browse-search-field,
+.browse-layout-b .browse-location-field,
+.browse-layout-b .browse-date-picker summary,
+.browse-layout-b .browse-budget-picker summary {
+  min-height: 52px;
+  padding: 8px 14px;
+  border-radius: 13px;
+}
+.browse-layout-b .browse-search-field:focus-within,
+.browse-layout-b .browse-location-field:focus-within {
+  outline: 3px solid #3b82f6;
+  outline-offset: 1px;
+}
+.browse-layout-b .browse-search-field input:focus-visible,
+.browse-layout-b .browse-location-field select:focus-visible {
+  outline: none;
+}
+.browse-layout-b .browse-location-field select {
+  background: transparent;
+}
+.browse-layout-b .browse-search-field input,
+.browse-layout-b .browse-location-field select,
+.browse-layout-b .browse-date-label,
+.browse-layout-b .browse-budget-picker summary {
+  font-size: 14px;
+}
+.browse-layout-b .browse-search-field input::placeholder {
+  color: #5f6c80;
+}
+.browse-layout-b .browse-search-submit {
+  min-height: 52px;
+  margin: 0;
+  border-radius: 13px;
+  padding-inline: 26px;
+  background: var(--rw-gold);
+  color: var(--rw-ink);
+  font-weight: 750;
+}
+.browse-layout-b .browse-search-submit:hover {
+  background: #f3c862;
+}
+.browse-layout-b :is(.browse-date-panel, .browse-budget-panel) {
+  border-color: var(--rw-line);
+  border-radius: 16px;
+  box-shadow: var(--rw-shadow-lift);
+}
+.browse-layout-b .browse-categories {
+  padding: 20px 2px;
+  scrollbar-width: none;
+}
+.browse-layout-b .browse-categories button {
+  min-height: 44px;
+  padding: 8px 14px;
+  border-color: var(--rw-line);
+  font-size: 13px;
+  font-weight: 600;
+}
+.browse-layout-b .browse-categories button:hover:not(.is-active) {
+  border-color: rgb(20 38 63 / 22%);
+  background: #fff;
+}
+.browse-layout-b .browse-categories button.is-active,
+.browse-layout-b .browse-view-toggle > span {
+  border-color: var(--rw-ink);
+  background: var(--rw-ink);
+}
+.browse-layout-b .browse-view-toggle {
+  border-color: var(--rw-line);
+}
+.browse-layout-b .browse-view-toggle > * {
+  min-height: 40px;
+}
+.browse-layout-b .browse-results-tools button,
+.browse-layout-b .browse-availability {
+  min-height: 44px;
+  color: #475569;
+  font-size: 13px;
+  font-weight: 600;
+}
+.browse-layout-b .browse-results-tools button:hover {
+  color: var(--rw-ink);
+}
+.browse-layout-b .browse-results-tools {
+  margin: 4px 0 12px;
+}
+.browse-layout-b .browse-feature-ticker {
+  border-color: var(--rw-line);
+}
+.browse-layout-b .browse-product-grid {
+  transition: opacity 180ms ease-out;
+}
+.browse-layout-b .browse-product-grid[aria-busy="true"] {
+  opacity: 0.5;
+}
+@media (min-width: 900px) {
+  .browse-layout-b .browse-product-grid.browse-product-grid,
+  .browse-layout-b .browse-loading {
+    gap: 24px;
+  }
+}
+
+/* Equal-height cards; a full-width search row above four even controls. */
+.browse-layout-b .browse-product-grid.browse-product-grid {
+  align-items: stretch;
+}
+.browse-layout-b .browse-pagination .browse-page-numbers button[aria-current="page"] {
+  border-color: var(--rw-ink);
+  background: var(--rw-ink);
+}
+@media (min-width: 640px) and (max-width: 1023px) {
+  .browse-layout-b .browse-search-bar {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .browse-layout-b .browse-search-field {
+    grid-column: 1 / -1;
+  }
+  .browse-layout-b .browse-budget-picker,
+  .browse-layout-b .browse-search-submit {
+    grid-column: auto;
+  }
+}
+
+/* The photo carries no text now; the title and price live once, below it. */
+.browse-layout-b .browse-reference-card {
+  border-color: var(--rw-line);
+  border-radius: 20px;
+  box-shadow: var(--rw-shadow);
+  font-family: var(--app-font-sans);
+}
+.browse-layout-b .browse-card-hero {
+  border-radius: 0;
+  background: #ece6da;
+}
+.browse-layout-b .browse-card-hero::after {
+  content: none;
+}
+.browse-layout-b .browse-reference-card .browse-card-image {
+  background: #ece6da;
+}
+.browse-layout-b .browse-card-category {
+  top: 14px;
+  left: 14px;
+  border-radius: 999px;
+  padding: 7px 13px;
+  background: var(--rw-ink);
+  font-weight: 700;
+  letter-spacing: 0;
+  text-transform: none;
+}
+.browse-layout-b .browse-card-availability {
+  top: auto;
+  bottom: 14px;
+  left: 14px;
+  box-shadow: 0 2px 8px rgb(20 38 63 / 16%);
+}
+.browse-layout-b .browse-card-favorite {
+  top: 12px;
+  right: 12px;
+}
+.browse-layout-b .browse-card-hero .browse-gallery-count {
+  right: 14px;
+  bottom: 14px;
+  background: rgb(17 24 39 / 80%);
+  transform: none;
+}
+.browse-layout-b .browse-card-body {
+  padding: 18px 20px 20px;
+}
+.browse-layout-b .browse-card-badge-slot {
+  height: auto;
+  flex: none;
+  margin-bottom: 8px;
+}
+.browse-layout-b .browse-card-code-badge {
+  font-size: 11px;
+}
+.browse-layout-b .browse-card-title {
+  font-size: 20px;
+  font-weight: 750;
+  letter-spacing: -0.02em;
+}
+.browse-layout-b .browse-card-title a {
+  color: var(--rw-ink);
+}
+.browse-layout-b .browse-card-title a:hover {
+  color: #8a5a0b;
+}
+.browse-layout-b .browse-card-location {
+  color: #526077;
+}
+.browse-layout-b .browse-card-location svg {
+  color: #a56a0c;
+  fill: none;
+}
+.browse-layout-b .browse-card-distance {
+  border-radius: 999px;
+  background: #f1ebe0;
+  color: var(--rw-ink);
+  font-size: 12px;
+}
+.browse-layout-b .browse-card-price {
+  gap: 6px;
+}
+.browse-layout-b .browse-card-price strong {
+  color: var(--rw-ink);
+  font-size: 28px;
+  font-weight: 750;
+  letter-spacing: -0.035em;
+  font-variant-numeric: tabular-nums;
+}
+.browse-layout-b .browse-card-price span {
+  font-weight: 500;
+}
+.browse-layout-b .browse-card-facts {
+  margin-bottom: 18px;
+}
+.browse-layout-b .browse-card-facts:has(+ .browse-card-specs) {
+  margin-bottom: 0;
+}
+.browse-layout-b .browse-card-facts > span {
+  border: 0;
+  background: #f8f5ef;
+  color: #475569;
+}
+.browse-layout-b .browse-card-facts svg {
+  color: #8a5a0b;
+}
+.browse-layout-b .browse-card-specs {
+  margin-bottom: 18px;
+}
+.browse-layout-b .browse-card-specs,
+.browse-layout-b .browse-card-supplier-info small {
+  color: #5f6c80;
+  font-size: 12px;
+}
+.browse-layout-b .browse-card-supplier {
+  margin-top: auto;
+  border-color: var(--rw-line);
+}
+.browse-layout-b .browse-card-supplier-info > img,
+.browse-layout-b .browse-card-supplier-initial {
+  width: 38px;
+  height: 38px;
+  flex-basis: 38px;
+  border: 0;
+  background: var(--rw-ink);
+}
+.browse-layout-b .browse-card-actions > button,
+.browse-layout-b .browse-card-actions > a:not(.browse-card-view) {
+  width: 40px;
+  height: 40px;
+}
+.browse-layout-b .browse-card-actions > button:not(.is-copied),
+.browse-layout-b .browse-card-actions > a:not(.browse-card-view) {
+  background: #f8f5ef;
+  color: #475569;
+}
+.browse-layout-b .browse-card-actions > button:not(.is-copied):hover,
+.browse-layout-b .browse-card-actions > a:not(.browse-card-view):hover {
+  background: #f1ebe0;
+}
+.browse-layout-b .browse-card-actions > a.browse-card-view {
+  min-height: 40px;
+  margin-left: 0;
+  border-radius: 12px;
+  background: var(--rw-ink);
+  font-size: 13px;
+}
+.browse-layout-b .browse-card-actions > a.browse-card-view:hover {
+  background: #233f74;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .browse-layout-b .browse-gallery-track {
+    transition: transform 520ms var(--rw-ease);
+  }
+  .browse-layout-b .browse-gallery-track > img {
+    transition: scale 700ms var(--rw-ease);
+  }
+  #root .browse-layout-b .motion-card {
+    transition-duration: 260ms;
+    transition-timing-function: var(--rw-ease);
+    animation-name: rw-rise;
+    animation-duration: 460ms;
+    animation-timing-function: var(--rw-ease);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    #root .browse-layout-b .motion-card:hover {
+      translate: 0 -4px;
+      border-color: rgb(20 38 63 / 16%);
+      box-shadow: var(--rw-shadow-lift);
+    }
+    .browse-layout-b .browse-reference-card:hover .browse-gallery-track > img {
+      scale: 1.035;
+    }
+  }
+}
+
+/* Phones keep two cards per row, with readable type: secondary details
+   (limits, specs, supplier name) stay on the listing page. */
+@media (max-width: 639px) {
+  .browse-page.browse-layout-b {
+    padding-top: 24px;
+  }
+  .browse-layout-b .browse-intro h1 {
+    font-size: 30px;
+  }
+  .browse-layout-b .browse-intro-copy {
+    font-size: 14px;
+  }
+  .browse-layout-b .browse-search-field input,
+  .browse-layout-b .browse-location-field select {
+    font-size: 16px;
+  }
+  .browse-layout-b .browse-mobile-filter-toggle,
+  .browse-layout-b .browse-search-submit {
+    height: 48px;
+    min-height: 48px;
+    padding-block: 0;
+    border-radius: 13px;
+  }
+  .browse-layout-b :is(.browse-date-panel, .browse-budget-panel) {
+    background: transparent;
+    box-shadow: none;
+  }
+  .browse-layout-b .browse-view-toggle > * {
+    min-height: 44px;
+  }
+  .browse-layout-b .browse-reference-card {
+    border-radius: 16px;
+  }
+  .browse-layout-b .browse-card-hero {
+    aspect-ratio: 1.15;
+  }
+  .browse-layout-b .browse-card-category {
+    top: 10px;
+    left: 8px;
+    max-width: calc(100% - 64px);
+    padding: 4px 9px;
+    font-size: 11px;
+  }
+  .browse-layout-b .browse-card-availability {
+    bottom: 8px;
+    left: 8px;
+    padding: 3px 8px;
+    font-size: 11px;
+  }
+  .browse-layout-b .browse-card-favorite {
+    top: 6px;
+    right: 6px;
+    width: 44px;
+    height: 44px;
+  }
+  .browse-layout-b .browse-card-hero .browse-gallery-arrow {
+    display: none;
+  }
+  .browse-layout-b .browse-card-hero .browse-gallery-count {
+    right: 8px;
+    bottom: 8px;
+    font-size: 11px;
+  }
+  .browse-layout-b .browse-card-body {
+    gap: 6px;
+    padding: 12px;
+  }
+  .browse-layout-b .browse-card-badge-slot,
+  .browse-layout-b .browse-card-facts,
+  .browse-layout-b .browse-card-specs,
+  .browse-layout-b .browse-card-supplier-info,
+  .browse-layout-b .browse-card-actions > button {
+    display: none;
+  }
+  .browse-layout-b .browse-card-title {
+    display: -webkit-box;
+    min-height: 2.5em;
+    font-size: 15px;
+    line-height: 1.25;
+    white-space: normal;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+  .browse-layout-b .browse-card-location,
+  .browse-layout-b .browse-card-distance {
+    font-size: 12px;
+  }
+  .browse-layout-b .browse-card-location {
+    flex: 1 1 100%;
+  }
+  .browse-layout-b .browse-card-price strong {
+    font-size: 19px;
+  }
+  .browse-layout-b .browse-card-price span {
+    font-size: 12px;
+  }
+  .browse-layout-b .browse-card-supplier {
+    padding-top: 10px;
+  }
+  .browse-layout-b .browse-card-actions > a:not(.browse-card-view) {
+    width: 44px;
+    height: 44px;
+  }
+  .browse-layout-b .browse-card-actions > a.browse-card-view {
+    min-height: 44px;
+    flex: 1;
+    justify-content: center;
+  }
+}

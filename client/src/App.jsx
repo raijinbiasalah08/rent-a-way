@@ -12,6 +12,7 @@ import Navbar from "./components/Navbar";
 import WorkspaceNavigation from "./components/WorkspaceNavigation";
 import "./workspace-ledger.css";
 import "./admin-premium.css";
+import "./public-premium.css";
 import Footer from "./components/Footer";
 import MobileBottomNav, {
   shouldShowMobileBottomNav,

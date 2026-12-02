@@ -36,6 +36,7 @@ import { ROXAS_BARANGAYS } from "../../utils/roxasLocation";
 import { getListingCode } from "../../utils/listingCode";
 import { apiAssetUrl } from "../../config";
 import "./Browse.css";
+import "./BrowsePremium.css";
 
 const CATEGORIES = [
   ["", "All rentals", LayoutGrid],
@@ -216,12 +217,6 @@ function ProductCard({ product, wide, dateQuery }) {
         >
           <Heart size={21} fill={favorite ? "currentColor" : "none"} />
         </button>
-        <div className="browse-card-image-copy" aria-hidden="true">
-          <h2>{product.title}</h2>
-          <p>
-            ₱{Number(product.price_per_day || 0).toLocaleString("en-PH")} / DAY
-          </p>
-        </div>
         {images.length > 1 && (
           <>
             <button
@@ -274,7 +269,7 @@ function ProductCard({ product, wide, dateQuery }) {
         </div>
         <div className="browse-card-price">
           <strong>₱{Number(product.price_per_day || 0).toLocaleString("en-PH")}</strong>
-          <span>/ DAILY</span>
+          <span>per day</span>
         </div>
         <div className="browse-card-facts">
           <span>
@@ -773,7 +768,7 @@ export default function Browse() {
                     : "Use my location"}
               </button>
             </div>
-            {loading ? (
+            {loading && !products.length ? (
               <div
                 className="browse-loading"
                 role="status"
@@ -830,6 +825,7 @@ export default function Browse() {
               </div>
             ) : (
               <div
+                aria-busy={loading}
                 className={`browse-product-grid ${products.length === 1 ? "single-result" : ""}`}
               >
                 {products.map((product) => (
@@ -841,7 +837,7 @@ export default function Browse() {
                 ))}
               </div>
             )}
-            {!loading && !error && totalPages > 1 && (
+            {!error && totalPages > 1 && (
               <nav className="browse-pagination" aria-label="Results pages">
                 <button
                   aria-label="Previous page"

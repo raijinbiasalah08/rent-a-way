@@ -1,6 +1,7 @@
 import { Car, Building2 } from "lucide-react";
 import RoxasBasemap from "../../components/RoxasBasemap";
 import "./MapSearch.css";
+import "./MapPremium.css";
 import {
   LayoutGrid,
   Camera,
@@ -181,7 +182,7 @@ function MapRentalCard({
           <strong>
             ₱{Number(product.price_per_day || 0).toLocaleString("en-PH")}
           </strong>
-          <span>/ DAILY</span>
+          <span>per day</span>
         </div>
         <div className="map-card-facts">
           <span>
@@ -892,7 +893,6 @@ export default function MapSearch() {
       <div className="map-explorer-container">
         <header className="map-page-heading">
           <div>
-            <p className="map-eyebrow">Explore Roxas</p>
             <h1>Great gear. Closer than you think.</h1>
             <p>
               Find local equipment and choose a pickup spot that works for you.
@@ -1292,12 +1292,6 @@ export default function MapSearch() {
                               ? "Available"
                               : "Check availability"}
                           </span>
-                          <div className="rental-map-popup-image-copy">
-                            <h3>{product.title}</h3>
-                            <p>
-                              ₱{Number(product.price_per_day || 0).toLocaleString("en-PH")} / DAY
-                            </p>
-                          </div>
                         </div>
 
                         <span className="rental-map-popup-code">
@@ -1330,7 +1324,7 @@ export default function MapSearch() {
                           <strong>
                             ₱{Number(product.price_per_day || 0).toLocaleString("en-PH")}
                           </strong>
-                          <span>/ DAILY</span>
+                          <span>per day</span>
                         </div>
                         <div className="rental-map-popup-facts">
                           <span>
