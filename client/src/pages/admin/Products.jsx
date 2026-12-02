@@ -1,11 +1,16 @@
 import { useRef, useState } from "react";
 import { Link } from "react-router-dom";
+import { Package, Eye, EyeOff, Store } from "lucide-react";
 import { toggleProduct } from "../../api/admin";
 import { apiAssetUrl } from "../../config";
 import toast from "react-hot-toast";
 import usePagedList from "../../hooks/usePagedList";
+import useAdminSummary from "../../hooks/useAdminSummary";
 import AdminRecords, {
   AdminBadge,
+  AdminChips,
+  AdminStats,
+  AdminStatus,
   adminActionClass,
 } from "../../components/AdminRecords";
 import AdminDialog from "../../components/AdminDialog";
@@ -15,7 +20,14 @@ export default function Products() {
   const [selected, setSelected] = useState(null);
   const [saving, setSaving] = useState(false);
   const savingRef = useRef(false);
-  const list = usePagedList("/admin/products", { search });
+  const [statusFilter, setStatusFilter] = useState("");
+  const list = usePagedList("/admin/products", { search, status: statusFilter });
+  const summary = useAdminSummary("products");
+  const counts = summary.counts;
+  const refresh = () => {
+    list.reload();
+    summary.reload();
+  };
 
   const handleToggle = async () => {
     if (savingRef.current) return;
@@ -24,10 +36,10 @@ export default function Products() {
     try {
       await toggleProduct(selected.id);
       toast.success(
-        selected.is_active ? "Listing deactivated" : "Listing activated",
+        selected.is_active ? "Listing hidden" : "Listing is live",
       );
       setSelected(null);
-      list.reload();
+      refresh();
     } catch (err) {
       toast.error(
         err.response?.data?.message ||
@@ -69,8 +81,12 @@ export default function Products() {
     {
       key: "supplier",
       label: "Supplier",
-      wide: true,
-      render: (p) => p.supplier_name || "—",
+      render: (p) => (
+        <span className="inline-flex items-center gap-1.5">
+          <Store size={14} className="shrink-0 text-slate-400" aria-hidden="true" />
+          {p.supplier_name || "—"}
+        </span>
+      ),
     },
     {
       key: "category",
@@ -95,24 +111,27 @@ export default function Products() {
       key: "status",
       label: "Status",
       render: (p) => (
-        <AdminBadge
-          className={
-            p.is_active
-              ? "bg-emerald-50 text-emerald-700"
-              : "bg-slate-100 text-slate-600"
-          }
-        >
-          {p.is_active ? "Active" : "Inactive"}
-        </AdminBadge>
+        <AdminStatus active={p.is_active}>
+          {p.is_active ? "Live" : "Hidden"}
+        </AdminStatus>
       ),
     },
     {
       key: "actions",
-      label: "Manage listing",
+      label: "Actions",
+      align: "right",
       wide: true,
       render: (p) => (
-        <button onClick={() => setSelected(p)} className={adminActionClass}>
-          {p.is_active ? "Deactivate listing" : "Activate listing"}
+        <button
+          onClick={() => setSelected(p)}
+          className={`${adminActionClass} ${p.is_active ? "hover:border-red-200 hover:bg-red-50 hover:text-red-700" : "border-emerald-200 text-emerald-800 hover:bg-emerald-50"}`}
+        >
+          {p.is_active ? (
+            <EyeOff size={14} aria-hidden="true" />
+          ) : (
+            <Eye size={14} aria-hidden="true" />
+          )}
+          {p.is_active ? "Hide" : "Make live"}
         </button>
       ),
     },
@@ -127,15 +146,40 @@ export default function Products() {
       search={search}
       setSearch={setSearch}
       searchLabel="Search by listing or supplier"
-      filtered={Boolean(search)}
-      onReset={() => setSearch("")}
+      filtered={Boolean(search || statusFilter)}
+      onReset={() => {
+        setSearch("");
+        setStatusFilter("");
+      }}
+      emptyDescription="Listings appear here once suppliers publish equipment."
+      stats={
+        <AdminStats
+          items={[
+            { label: "All listings", value: counts?.total, icon: Package },
+            { label: "Live", value: counts && (counts.active || 0), icon: Eye, tone: "text-emerald-600" },
+            { label: "Hidden", value: counts && (counts.inactive || 0), icon: EyeOff, tone: "text-slate-500" },
+          ]}
+        />
+      }
+      filters={
+        <AdminChips
+          label="Listing visibility"
+          value={statusFilter}
+          onChange={setStatusFilter}
+          options={[
+            { value: "", label: "All", count: counts?.total },
+            { value: "active", label: "Live", count: counts && (counts.active || 0) },
+            { value: "inactive", label: "Hidden", count: counts && (counts.inactive || 0) },
+          ]}
+        />
+      }
     >
       {selected && (
         <AdminDialog
           title={
             selected.is_active
-              ? "Deactivate this listing?"
-              : "Activate this listing?"
+              ? "Hide this listing?"
+              : "Make this listing live?"
           }
           busy={saving}
           onClose={() => setSelected(null)}

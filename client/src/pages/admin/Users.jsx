@@ -1,6 +1,16 @@
 import api from "../../api/axios";
 import { useRef, useState } from "react";
-import { Plus, Pencil, Contact, CreditCard } from "lucide-react";
+import {
+  Plus,
+  Pencil,
+  Contact,
+  CreditCard,
+  Users as UsersIcon,
+  Store,
+  ShoppingBag,
+  UserX,
+  UserCheck,
+} from "lucide-react";
 import {
   createAdminUser,
   updateUser,
@@ -8,9 +18,14 @@ import {
 } from "../../api/admin";
 import toast from "react-hot-toast";
 import usePagedList from "../../hooks/usePagedList";
+import useAdminSummary from "../../hooks/useAdminSummary";
 import AdminRecords, {
+  AdminAvatar,
   AdminBadge,
-  AdminFilter,
+  AdminChips,
+  AdminRowMenu,
+  AdminStats,
+  AdminStatus,
   adminActionClass,
   adminDate,
 } from "../../components/AdminRecords";
@@ -45,6 +60,12 @@ export default function Users() {
   const [formError, setFormError] = useState("");
   const savingRef = useRef(false);
   const list = usePagedList("/admin/users", { search, role: roleFilter });
+  const summary = useAdminSummary("users");
+  const counts = summary.counts;
+  const refresh = () => {
+    list.reload();
+    summary.reload();
+  };
 
   const openDialog = (mode, user) => {
     setFormError("");
@@ -69,12 +90,12 @@ export default function Users() {
         decision === "approve" ? "Subscription activated" : "Request declined",
       );
       setDialog(null);
-      list.reload();
+      refresh();
     } catch (err) {
       setFormError(
         err.response?.data?.message || "Could not update the subscription.",
       );
-      list.reload();
+      refresh();
     } finally {
       savingRef.current = false;
       setSaving(false);
@@ -119,7 +140,7 @@ export default function Users() {
       }
       toast.success(dialog === "create" ? "User created" : "User updated");
       setDialog(null);
-      list.reload();
+      refresh();
     } catch (err) {
       setFormError(
         err.response?.data?.message ||
@@ -135,9 +156,21 @@ export default function Users() {
       key: "account",
       label: "Account",
       render: (u) => (
-        <span className="block min-w-0">
-          <span className="block font-semibold text-slate-900">{u.name || "Unnamed user"}</span>
-          <span className="mt-0.5 block text-xs font-normal text-slate-600">{u.email || "—"}</span>
+        <span className="flex min-w-0 items-center gap-3">
+          <AdminAvatar name={u.name} />
+          <span className="block min-w-0">
+            <span className="block font-semibold text-slate-900">
+              {u.name || "Unnamed user"}
+            </span>
+            <span className="mt-0.5 block truncate text-xs font-normal text-slate-600">
+              {u.email || "—"}
+            </span>
+            {u.phone && (
+              <span className="block text-xs font-normal text-slate-500">
+                {u.phone}
+              </span>
+            )}
+          </span>
         </span>
       ),
     },
@@ -150,53 +183,58 @@ export default function Users() {
     },
     {
       key: "status",
-      label: "Account status",
+      label: "Status",
       render: (u) => (
-        <AdminBadge
-          className={
-            u.is_active
-              ? "bg-emerald-50 text-emerald-700"
-              : "bg-red-50 text-red-700"
-          }
-        >
+        <AdminStatus active={u.is_active}>
           {u.is_active ? "Active" : "Suspended"}
-        </AdminBadge>
+        </AdminStatus>
       ),
     },
-    { key: "phone", label: "Phone", render: (u) => u.phone || "Not provided" },
-    { key: "joined", label: "Joined", render: (u) => adminDate(u.created_at) },
+    {
+      key: "joined",
+      label: "Joined",
+      render: (u) => (
+        <span className="whitespace-nowrap">{adminDate(u.created_at)}</span>
+      ),
+    },
     {
       key: "actions",
-      label: "Manage account",
+      label: "Actions",
+      align: "right",
       wide: true,
       render: (u) => (
-        <div className="grid gap-1.5">
-          <div className="flex flex-wrap gap-1.5 lg:flex-nowrap">
-            <button
-              onClick={() => openDialog("edit", u)}
-              className={adminActionClass}
-            >
-              <Pencil size={14} aria-hidden="true" />
-              Edit
-            </button>
-            <button className={adminActionClass} onClick={() => viewIdentity(u)}>
-              <Contact size={14} aria-hidden="true" /> View ID
-            </button>
-            <button
-              onClick={() => openDialog("status", u)}
-              className={adminActionClass}
-            >
-              {u.is_active ? "Suspend" : "Reactivate"}
-            </button>
-          </div>
+        <div className="flex flex-wrap items-center gap-1.5 lg:flex-nowrap lg:justify-end">
           {u.role === "supplier" && !!u.is_active && u.requested_package && (
             <button
               onClick={() => openDialog("subscription", u)}
-              className={`${adminActionClass} justify-self-start border-amber-200 bg-amber-50 text-amber-900 hover:bg-amber-100`}
+              className={`${adminActionClass} border-amber-200 bg-amber-50 text-amber-900 hover:bg-amber-100`}
             >
-              <CreditCard size={14} aria-hidden="true" /> Review subscription
+              <CreditCard size={14} aria-hidden="true" /> Review plan
             </button>
           )}
+          <button
+            onClick={() => openDialog("edit", u)}
+            className={adminActionClass}
+          >
+            <Pencil size={14} aria-hidden="true" />
+            Edit
+          </button>
+          <AdminRowMenu
+            label={`More actions for ${u.name || "this user"}`}
+            items={[
+              {
+                label: "View registration ID",
+                icon: Contact,
+                onClick: () => viewIdentity(u),
+              },
+              {
+                label: u.is_active ? "Suspend account" : "Reactivate account",
+                icon: u.is_active ? UserX : UserCheck,
+                danger: !!u.is_active,
+                onClick: () => openDialog("status", u),
+              },
+            ]}
+          />
         </div>
       ),
     },
@@ -227,17 +265,33 @@ export default function Users() {
           Add user
         </button>
       }
+      stats={
+        <AdminStats
+          items={[
+            { label: "Total users", value: counts?.total, icon: UsersIcon },
+            { label: "Suppliers", value: counts && (counts.supplier || 0), icon: Store },
+            { label: "Customers", value: counts && (counts.customer || 0), icon: ShoppingBag },
+            {
+              label: "Suspended",
+              value: counts && (counts.suspended || 0),
+              icon: UserX,
+              tone: "text-red-600",
+            },
+          ]}
+        />
+      }
       filters={
-        <AdminFilter
+        <AdminChips
           label="Account role"
           value={roleFilter}
-          onChange={(e) => setRoleFilter(e.target.value)}
-        >
-          <option value="">All roles</option>
-          <option value="admin">Admin</option>
-          <option value="supplier">Supplier</option>
-          <option value="customer">Customer</option>
-        </AdminFilter>
+          onChange={setRoleFilter}
+          options={[
+            { value: "", label: "All", count: counts?.total },
+            { value: "supplier", label: "Suppliers", count: counts && (counts.supplier || 0) },
+            { value: "customer", label: "Customers", count: counts && (counts.customer || 0) },
+            { value: "admin", label: "Admins", count: counts && (counts.admin || 0) },
+          ]}
+        />
       }
     >
       {dialog === "subscription" && (

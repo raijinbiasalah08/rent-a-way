@@ -1,10 +1,15 @@
 import { useRef, useState } from "react";
 import { updateComplaint } from "../../api/admin";
 import toast from "react-hot-toast";
+import { Flag, CircleDot, Search as SearchIcon, CheckCircle2 } from "lucide-react";
 import usePagedList from "../../hooks/usePagedList";
+import useAdminSummary from "../../hooks/useAdminSummary";
 import AdminDialog from "../../components/AdminDialog";
 import AdminRecords, {
+  AdminAvatar,
   AdminBadge,
+  AdminChips,
+  AdminStats,
   adminActionClass,
   adminDate,
 } from "../../components/AdminRecords";
@@ -22,6 +27,13 @@ export default function Complaints() {
   const [updating, setUpdating] = useState(false);
 
   const list = usePagedList("/admin/complaints", { status: filter });
+  const summary = useAdminSummary("complaints");
+  const counts = summary.counts;
+  const count = (key) => counts && (counts[key] || 0);
+  const refresh = () => {
+    list.reload();
+    summary.reload();
+  };
   const updatingRef = useRef(false);
 
   const handleUpdateStatus = async (id, status) => {
@@ -32,7 +44,7 @@ export default function Complaints() {
       await updateComplaint(id, { status });
       toast.success(`Complaint marked as ${status}`);
       setSelected(null);
-      list.reload();
+      refresh();
     } catch {
       toast.error("Failed to update complaint");
     } finally {
@@ -47,23 +59,33 @@ export default function Complaints() {
       key: "subject",
       label: "Complaint",
       render: (complaint) => (
-        <span className="font-semibold text-slate-900">
-          {complaint.subject}
+        <span className="block min-w-0">
+          <span className="block font-semibold text-slate-900">
+            {complaint.subject}
+          </span>
+          <span className="mt-0.5 line-clamp-1 text-xs font-normal text-slate-500">
+            {complaint.details || "No details provided."}
+          </span>
         </span>
       ),
     },
     {
       key: "reporter",
       label: "Reporter",
-      render: (c) => c.reporter_name || "—",
+      render: (c) => (
+        <span className="flex items-center gap-2">
+          <AdminAvatar name={c.reporter_name} />
+          {c.reporter_name || "—"}
+        </span>
+      ),
     },
     {
-      key: "details",
-      label: "Details",
-      wide: true,
-      render: (c) => <span className="line-clamp-2">{c.details || "—"}</span>,
+      key: "date",
+      label: "Reported",
+      render: (c) => (
+        <span className="whitespace-nowrap">{adminDate(c.created_at)}</span>
+      ),
     },
-    { key: "date", label: "Reported", render: (c) => adminDate(c.created_at) },
     {
       key: "status",
       label: "Status",
@@ -74,10 +96,11 @@ export default function Complaints() {
     {
       key: "actions",
       label: "Actions",
+      align: "right",
       wide: true,
       render: (c) => (
         <button className={adminActionClass} onClick={() => setSelected(c)}>
-          Review complaint
+          Review
         </button>
       ),
     },
@@ -93,25 +116,30 @@ export default function Complaints() {
       filtered={Boolean(filter)}
       onReset={() => setFilter("")}
       emptyDescription="New reports from renters and suppliers will appear here."
+      stats={
+        <AdminStats
+          items={[
+            { label: "All complaints", value: counts?.total, icon: Flag },
+            { label: "Open", value: count("open"), icon: CircleDot, tone: "text-red-600" },
+            { label: "Investigating", value: count("investigating"), icon: SearchIcon, tone: "text-amber-600" },
+            { label: "Resolved", value: count("resolved"), icon: CheckCircle2, tone: "text-emerald-600" },
+          ]}
+        />
+      }
       filters={
-        <fieldset className="min-w-0">
-          <legend className="mb-2 text-xs font-semibold text-slate-600">
-            Complaint status
-          </legend>
-          <div className="flex flex-wrap gap-1.5">
-            {["", ...statuses].map((status) => (
-              <button
-                key={status}
-                type="button"
-                aria-pressed={filter === status}
-                onClick={() => setFilter(status)}
-                className="min-h-11 rounded-lg px-3 text-xs font-semibold capitalize text-slate-700 hover:bg-slate-100 aria-pressed:bg-[#14263f] aria-pressed:text-white"
-              >
-                {status || "All statuses"}
-              </button>
-            ))}
-          </div>
-        </fieldset>
+        <AdminChips
+          label="Complaint status"
+          value={filter}
+          onChange={setFilter}
+          options={[
+            { value: "", label: "All", count: counts?.total },
+            ...statuses.map((status) => ({
+              value: status,
+              label: status,
+              count: count(status),
+            })),
+          ]}
+        />
       }
     >
       {selected && (

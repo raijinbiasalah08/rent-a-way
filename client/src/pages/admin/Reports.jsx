@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { Link } from "react-router-dom";
 import {
   BarChart3,
   CalendarDays,
@@ -20,8 +21,9 @@ const METRICS = [
 ];
 const formatNumber = new Intl.NumberFormat("en-PH").format;
 
-function RentalBreakdown({ title, description, rows, empty }) {
+function RentalBreakdown({ title, description, rows, empty, action, showShare }) {
   const maxCount = Math.max(1, ...rows.map(({ count }) => count));
+  const total = rows.reduce((sum, { count }) => sum + count, 0);
 
   return (
     <section className="workspace-surface min-w-0">
@@ -31,12 +33,20 @@ function RentalBreakdown({ title, description, rows, empty }) {
       </header>
       {rows.length === 0 ? (
         <WorkspaceEmpty icon={BarChart3} title="No rental activity yet">
-          {empty}
+          <p>{empty}</p>
+          {action && <div className="mt-4">{action}</div>}
         </WorkspaceEmpty>
       ) : (
         <ol className="space-y-4 px-4 py-5 sm:px-5">
           {rows.map(({ label, count }, index) => (
-            <li key={`${label}-${index}`} className="min-w-0">
+            <li key={`${label}-${index}`} className="flex min-w-0 items-center gap-3">
+              <span
+                aria-hidden="true"
+                className={`grid h-7 w-7 shrink-0 place-items-center rounded-full text-xs font-bold ${index === 0 ? "bg-amber-100 text-amber-800" : "bg-slate-100 text-slate-600"}`}
+              >
+                {index + 1}
+              </span>
+              <div className="min-w-0 flex-1">
               <div className="mb-1.5 flex items-baseline justify-between gap-4 text-sm">
                 <span className="font-medium text-slate-800 [overflow-wrap:anywhere]">
                   {label}
@@ -45,6 +55,7 @@ function RentalBreakdown({ title, description, rows, empty }) {
                   {formatNumber(count)}{" "}
                   <span className="font-normal text-slate-600">
                     {count === 1 ? "rental" : "rentals"}
+                    {showShare && ` · ${Math.round((count / total) * 100)}%`}
                   </span>
                 </span>
               </div>
@@ -53,6 +64,7 @@ function RentalBreakdown({ title, description, rows, empty }) {
                   className="h-full rounded-full bg-[#233f74]"
                   style={{ width: `${(count / maxCount) * 100}%` }}
                 />
+              </div>
               </div>
             </li>
           ))}
@@ -133,11 +145,9 @@ export default function Reports() {
                 key={key}
               >
                 <dt className="flex items-center gap-2 text-xs font-semibold text-slate-600">
-                  <Icon
-                    size={16}
-                    className="shrink-0 text-[#233f74]"
-                    aria-hidden="true"
-                  />
+                  <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-slate-100 text-[#233f74]">
+                    <Icon size={16} aria-hidden="true" />
+                  </span>
                   {label}
                 </dt>
                 <dd className="text-2xl font-bold tabular-nums text-slate-900">
@@ -159,12 +169,23 @@ export default function Reports() {
                 description="Up to five listings ranked by booking count."
                 rows={topProducts}
                 empty="Listings will appear here once they receive bookings."
+                action={
+                  <Link to="/admin/products" className={adminActionClass}>
+                    View listings
+                  </Link>
+                }
               />
               <RentalBreakdown
                 title="Rentals by category"
                 description="Booking counts grouped by listing category."
                 rows={byCategory}
+                showShare
                 empty="Category counts will appear once bookings are recorded."
+                action={
+                  <Link to="/admin/rentals" className={adminActionClass}>
+                    View rentals
+                  </Link>
+                }
               />
             </div>
           )}

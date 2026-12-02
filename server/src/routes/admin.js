@@ -328,6 +328,46 @@ router.get("/stats", async (req, res) => {
   }
 });
 
+// Counts behind the admin list pages' summary cards and filter chips.
+router.get("/summary", async (req, res) => {
+  try {
+    const grouped = async (sql) =>
+      Object.fromEntries(
+        (await db.prepare(sql).all()).map(({ k, c }) => [k, Number(c)]),
+      );
+    const [roles, userStatus, productStatus, rentals, complaints] =
+      await Promise.all([
+        grouped("SELECT role AS k, COUNT(*) AS c FROM users GROUP BY role"),
+        grouped(
+          "SELECT CASE WHEN is_active = 1 THEN 'active' ELSE 'suspended' END AS k, COUNT(*) AS c FROM users GROUP BY k",
+        ),
+        grouped(
+          "SELECT CASE WHEN is_active = 1 THEN 'active' ELSE 'inactive' END AS k, COUNT(*) AS c FROM products GROUP BY k",
+        ),
+        grouped("SELECT status AS k, COUNT(*) AS c FROM rentals GROUP BY status"),
+        grouped(
+          "SELECT status AS k, COUNT(*) AS c FROM complaints GROUP BY status",
+        ),
+      ]);
+    const sum = (counts) => Object.values(counts).reduce((a, b) => a + b, 0);
+    res.json({
+      success: true,
+      data: {
+        users: { ...roles, ...userStatus, total: sum(roles) },
+        products: { ...productStatus, total: sum(productStatus) },
+        rentals: { ...rentals, total: sum(rentals) },
+        complaints: { ...complaints, total: sum(complaints) },
+      },
+    });
+  } catch (error) {
+    console.error({ route: req.originalUrl, code: error.code || error.name });
+    res.status(500).json({
+      success: false,
+      message: "Unable to complete the request. Please try again.",
+    });
+  }
+});
+
 router.get("/users", async (req, res) => {
   try {
     const { search, role } = req.query;
@@ -515,11 +555,16 @@ router.get("/products", async (req, res) => {
       SELECT p.*, u.name as supplier_name,
         (SELECT url FROM product_images WHERE product_id = p.id AND is_primary = 1 LIMIT 1) as primary_image
       FROM products p JOIN users u ON p.supplier_id = u.id
-      WHERE LOWER(p.title) LIKE LOWER(?) OR LOWER(u.name) LIKE LOWER(?) ORDER BY p.created_at DESC,p.id
+      WHERE (LOWER(p.title) LIKE LOWER(?) OR LOWER(u.name) LIKE LOWER(?))
+        AND (? = '' OR p.is_active = ?) ORDER BY p.created_at DESC,p.id
     `,
         [
           `%${String(req.query.search || "").slice(0, 200)}%`,
           `%${String(req.query.search || "").slice(0, 200)}%`,
+          ["active", "inactive"].includes(req.query.status)
+            ? req.query.status
+            : "",
+          req.query.status === "active" ? 1 : 0,
         ],
         req,
       ),
