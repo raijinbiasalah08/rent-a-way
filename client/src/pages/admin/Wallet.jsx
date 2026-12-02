@@ -113,7 +113,6 @@ export default function Wallet() {
   useEffect(() => {
     const controller = new AbortController();
     setFailed(false);
-    setWallet(null);
     api
       .get("/admin/wallet", {
         params: { page, limit: 20 },
@@ -148,13 +147,21 @@ export default function Wallet() {
           </button>
         </div>
       ) : !wallet ? (
-        <p role="status">Loading wallet…</p>
+        <div role="status" className="grid gap-4 md:grid-cols-2">
+          <span className="sr-only">Loading wallet…</span>
+          {[1, 2].map((n) => (
+            <div
+              key={n}
+              className="workspace-surface h-40 motion-safe:animate-pulse"
+            />
+          ))}
+        </div>
       ) : (
         <>
           <div className="grid gap-4 md:grid-cols-2">
-            <section className="rounded-xl bg-slate-900 p-5 text-white">
-              <h2 className="text-sm text-slate-200">Total collected</h2>
-              <p className="my-2 text-3xl font-bold tabular-nums">
+            <section className="admin-hero p-5 sm:p-7">
+              <h2 className="text-sm font-semibold text-[#f6dfad]">Total collected</h2>
+              <p className="my-3 text-5xl font-bold tracking-tight tabular-nums">
                 {pesos.format(wallet.summary.collected)}
               </p>
               <p className="text-sm text-slate-200">
@@ -196,7 +203,7 @@ export default function Wallet() {
             </section>
           </div>
           <section className="workspace-surface overflow-hidden">
-            <h2 className="border-b p-4 font-semibold">Confirmed payments</h2>
+            <h2 className="border-b border-slate-100 px-5 py-4 text-lg font-bold tracking-tight text-[#14263f]">Confirmed payments</h2>
             {wallet.data.length ? (
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-sm">
@@ -217,7 +224,7 @@ export default function Wallet() {
                   </thead>
                   <tbody>
                     {wallet.data.map((row) => (
-                      <tr className="border-t" key={row.id}>
+                      <tr className="border-t border-slate-100" key={row.id}>
                         <td className="whitespace-nowrap px-4 py-3">
                           {new Date(row.reviewed_at).toLocaleDateString(
                             "en-PH",

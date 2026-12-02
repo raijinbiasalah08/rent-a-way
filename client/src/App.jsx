@@ -11,6 +11,7 @@ import RouteMotion from "./components/RouteMotion";
 import Navbar from "./components/Navbar";
 import WorkspaceNavigation from "./components/WorkspaceNavigation";
 import "./workspace-ledger.css";
+import "./admin-premium.css";
 import Footer from "./components/Footer";
 import MobileBottomNav, {
   shouldShowMobileBottomNav,
@@ -115,7 +116,7 @@ function App() {
 
   return (
     <div
-      className={`flex min-h-screen flex-col ${showMobileNav ? "pb-[calc(4rem+env(safe-area-inset-bottom))] md:pb-0" : ""}`}
+      className={`flex min-h-screen flex-col ${workspaceRole === "admin" ? "admin-shell" : ""} ${showMobileNav ? "pb-[calc(4rem+env(safe-area-inset-bottom))] md:pb-0" : ""}`}
     >
       <a
         href="#main-content"

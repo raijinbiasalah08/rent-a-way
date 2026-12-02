@@ -209,7 +209,7 @@ export default function Users() {
               onClick={() => openDialog("subscription", u)}
               className={`${adminActionClass} border-amber-200 bg-amber-50 text-amber-900 hover:bg-amber-100`}
             >
-              <CreditCard size={14} aria-hidden="true" /> Review plan
+              <CreditCard size={14} aria-hidden="true" /> Review subscription
             </button>
           )}
           <button

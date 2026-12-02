@@ -1,0 +1,218 @@
+/* Admin workspace finish. Everything is scoped to .admin-shell so the renter
+   and supplier workspaces keep the base ledger styles. */
+.admin-shell {
+  --admin-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --admin-line: rgb(20 38 63 / 9%);
+  --admin-shadow:
+    0 1px 2px rgb(20 38 63 / 4%), 0 10px 28px -18px rgb(20 38 63 / 22%);
+  --admin-shadow-lift:
+    0 2px 4px rgb(20 38 63 / 5%), 0 18px 36px -18px rgb(20 38 63 / 32%);
+}
+
+.admin-shell :is(.ledger-workspace, .ledger-header, .ledger-nav) {
+  --ledger-paper: #f8f5ef;
+  --ledger-panel: #ffffff;
+  --ledger-rule: #e8e1d6;
+}
+
+/* Navigation: one pill glides between sections. */
+.admin-shell .ledger-nav {
+  border-bottom-color: var(--admin-line);
+  background: rgb(248 245 239 / 88%);
+  backdrop-filter: blur(14px) saturate(140%);
+}
+.admin-shell .ledger-nav-links {
+  position: relative;
+  padding-block: 7px;
+}
+.admin-shell .ledger-nav-link {
+  z-index: 1;
+  min-height: 44px;
+  padding-block: 0;
+  border: 0;
+  border-radius: 12px;
+}
+.admin-shell .ledger-nav-link::after {
+  content: none;
+}
+.admin-shell .ledger-nav-link:hover {
+  background: rgb(20 38 63 / 5%);
+}
+.admin-shell .ledger-nav-link[aria-current="page"] {
+  background: transparent;
+}
+.admin-shell .ledger-nav-link[aria-current="page"] svg {
+  color: #a56a0c;
+}
+.ledger-nav-glider {
+  position: absolute;
+  top: 0;
+  left: 0;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow:
+    0 0 0 1px var(--admin-line),
+    0 4px 12px -6px rgb(20 38 63 / 28%);
+  pointer-events: none;
+}
+.ledger-nav-glider[data-ready="true"] {
+  transition: transform 360ms var(--admin-ease);
+}
+
+/* Surfaces */
+.admin-shell .workspace-surface {
+  border-color: var(--admin-line);
+  border-radius: 18px;
+  box-shadow: var(--admin-shadow);
+}
+.admin-shell .ledger-content {
+  gap: clamp(16px, 2vw, 24px);
+}
+.admin-shell .ledger-workspace h1 {
+  letter-spacing: -0.035em;
+}
+
+.admin-hero {
+  position: relative;
+  overflow: hidden;
+  border-radius: 18px;
+  background:
+    radial-gradient(
+      circle at 100% 0%,
+      rgb(248 215 133 / 20%),
+      transparent 46%
+    ),
+    linear-gradient(150deg, #1c3556, #14263f 62%);
+  box-shadow: var(--admin-shadow-lift);
+  color: #fff;
+}
+.admin-hero-action {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  gap: 0.5rem;
+  border-radius: 12px;
+  background: #f8d785;
+  padding: 0.5rem 1rem;
+  color: #14263f;
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+.admin-hero-action:hover {
+  background: #fbe3a6;
+}
+.admin-shell .admin-hero :is(a, button):focus-visible {
+  outline-color: #fff;
+}
+
+.admin-shell .admin-tile {
+  transition:
+    translate 240ms var(--admin-ease),
+    box-shadow 240ms var(--admin-ease);
+}
+
+/* Controls */
+.admin-shell .ledger-workspace :is(.btn-primary, .workspace-primary) {
+  border-radius: 12px;
+  background: #14263f;
+}
+.admin-shell .ledger-workspace :is(.btn-primary, .workspace-primary):hover {
+  background: #233f74;
+}
+.admin-shell .workspace-secondary {
+  border-color: var(--admin-line);
+  border-radius: 12px;
+}
+.admin-shell
+  .ledger-workspace
+  :is(input:not([type="checkbox"], [type="radio"], [type="file"]), select, textarea) {
+  border-radius: 12px;
+}
+.admin-shell dialog {
+  border-radius: 22px;
+}
+.admin-shell dialog::backdrop {
+  backdrop-filter: blur(3px);
+}
+
+.admin-shell .workspace-form button.bg-\[\#1e3a8a\] {
+  border-radius: 12px;
+  background: #14263f;
+}
+.admin-shell .workspace-form button.bg-\[\#1e3a8a\]:hover {
+  background: #233f74;
+}
+/* An odd last stat card fills its row on phones. */
+@media (max-width: 639px) {
+  .admin-shell dl.grid-cols-2 > .workspace-surface:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+}
+
+/* Records */
+.admin-shell .ledger-workspace thead tr {
+  background: #fbf9f5;
+  color: #526077;
+}
+.admin-shell .ledger-workspace tbody tr:hover {
+  background: #fdfaf3;
+}
+/* Small grey labels from shared pages need 4.5:1 on white. */
+.admin-shell .ledger-workspace :is(p, span, div).text-gray-400 {
+  color: #64748b;
+}
+
+/* Settings: profile beside password instead of an empty right half. */
+@media (min-width: 1180px) {
+  .admin-shell .ledger-content:has(> .workspace-form) {
+    grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr);
+    align-items: start;
+  }
+  .admin-shell .ledger-content:has(> .workspace-form) > header {
+    grid-column: 1 / -1;
+  }
+  .admin-shell .workspace-form {
+    width: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .admin-shell .ledger-content > :not(dialog, .fixed) {
+    animation: admin-rise 420ms var(--admin-ease) backwards;
+  }
+  .admin-shell .ledger-content > :nth-child(2) {
+    animation-delay: 50ms;
+  }
+  .admin-shell .ledger-content > :nth-child(n + 3) {
+    animation-delay: 100ms;
+  }
+  .admin-bar {
+    transform-origin: left;
+    animation: admin-grow 700ms var(--admin-ease) backwards;
+  }
+  .admin-records-body {
+    transition: opacity 180ms ease-out;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .admin-shell .admin-tile:hover {
+      translate: 0 -2px;
+      box-shadow: var(--admin-shadow-lift);
+    }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ledger-nav-glider[data-ready="true"] {
+    transition: none;
+  }
+}
+@keyframes admin-rise {
+  from {
+    opacity: 0;
+    translate: 0 10px;
+  }
+}
+@keyframes admin-grow {
+  from {
+    transform: scaleX(0);
+  }
+}

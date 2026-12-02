@@ -28,7 +28,7 @@ export default function usePagedList(url, filters = {}) {
       (current) => {
         const next = new URLSearchParams(current);
         for (const [key, value] of Object.entries(changes)) {
-          if (value == null || value === 1 || value === PAGE_SIZES[0])
+          if (value === (key === "page" ? 1 : PAGE_SIZES[0]))
             next.delete(key);
           else next.set(key, String(value));
         }

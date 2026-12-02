@@ -414,6 +414,8 @@ export default function AdminRecords({
   children,
 }) {
   const { data, loading, error, pageSize, reload } = list;
+  // Keep the current rows on screen while the next page or filter loads.
+  const firstLoad = loading && !data.length;
   return (
     <WorkspacePage title={title} description={description} action={action}>
       {stats}
@@ -462,8 +464,11 @@ export default function AdminRecords({
             </button>
           )}
         </div>
-        <div aria-busy={loading}>
-          {loading ? (
+        <div
+          aria-busy={loading}
+          className={`admin-records-body ${loading && !firstLoad ? "opacity-50" : ""}`}
+        >
+          {firstLoad ? (
             <div role="status">
               <span className="sr-only">Loading {noun}…</span>
               <div className="divide-y divide-slate-100">
@@ -584,7 +589,7 @@ export default function AdminRecords({
             </>
           )}
         </div>
-        {!loading && !error && list.total > 0 && (
+        {!firstLoad && !error && list.total > 0 && (
           <AdminPagination list={list} noun={noun} />
         )}
       </section>

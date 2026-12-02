@@ -79,6 +79,7 @@ export default function Rentals() {
     {
       key: "dates",
       label: "Rental period",
+      wide: true,
       render: (r) => {
         const days = rentalDays(r.start_date, r.end_date);
         return (

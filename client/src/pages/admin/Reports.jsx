@@ -61,7 +61,7 @@ function RentalBreakdown({ title, description, rows, empty, action, showShare })
               </div>
               <div aria-hidden="true" className="h-2 rounded-full bg-slate-100">
                 <div
-                  className="h-full rounded-full bg-[#233f74]"
+                  className="admin-bar h-full rounded-full bg-[#233f74]"
                   style={{ width: `${(count / maxCount) * 100}%` }}
                 />
               </div>

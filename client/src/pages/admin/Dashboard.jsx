@@ -1,52 +1,43 @@
-import LedgerOverview from "../../components/LedgerOverview";
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import {
+  ArrowRight,
   ArrowUpRight,
-  BarChart3,
+  CalendarCheck,
   ClipboardList,
   Flag,
   Package,
   Users,
 } from "lucide-react";
 import { getAdminRentals, getStats } from "../../api/admin";
-import LoadingSpinner from "../../components/LoadingSpinner";
+import WorkspacePage, { WorkspaceEmpty } from "../../components/WorkspacePage";
+import {
+  AdminAvatar,
+  AdminBadge,
+  AdminChips,
+  adminActionClass,
+  adminDate,
+} from "../../components/AdminRecords";
 
 const TABS = ["All", "Pending", "Active", "Approved", "Completed", "Declined"];
-
+const VISIBLE_ROWS = 8;
 const STATUS_STYLES = {
-  pending: "border-amber-200 bg-amber-50 text-amber-800",
-  approved: "border-blue-200 bg-blue-50 text-blue-800",
-  active: "border-emerald-200 bg-emerald-50 text-emerald-800",
-  completed: "border-gray-200 bg-gray-100 text-gray-700",
-  returned: "border-violet-200 bg-violet-50 text-violet-800",
-  rejected: "border-rose-200 bg-rose-50 text-rose-700",
-  cancelled: "border-rose-200 bg-rose-50 text-rose-700",
+  pending: "bg-amber-50 text-amber-800",
+  approved: "bg-blue-50 text-blue-700",
+  active: "bg-emerald-50 text-emerald-700",
+  completed: "bg-slate-100 text-slate-600",
+  returned: "bg-violet-50 text-violet-700",
+  rejected: "bg-red-50 text-red-700",
+  declined: "bg-red-50 text-red-700",
+  cancelled: "bg-red-50 text-red-700",
 };
-
-function formatMoney(value) {
-  const amount = Number(value) || 0;
-  return amount >= 1000
-    ? `₱${(amount / 1000).toFixed(1)}k`
-    : `₱${amount.toLocaleString("en-PH")}`;
-}
-
-function formatDate(value, options = { month: "short", day: "numeric" }) {
-  if (!value) return "—";
-  const date = new Date(value);
-  return Number.isNaN(date.getTime())
-    ? "—"
-    : date.toLocaleDateString("en-PH", options);
-}
-
-function rentalDuration(rental) {
-  if (!rental.start_date || !rental.end_date) return "—";
-  const start = new Date(rental.start_date);
-  const end = new Date(rental.end_date);
-  if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) return "—";
-  const days = Math.max(1, Math.round((end - start) / (1000 * 60 * 60 * 24)));
-  return `${days} day${days === 1 ? "" : "s"}`;
-}
+const TILES = [
+  ["totalUsers", "Users", Users, "/admin/users"],
+  ["totalProducts", "Live listings", Package, "/admin/products"],
+  ["activeRentals", "Active rentals", CalendarCheck, "/admin/rentals"],
+  ["openComplaints", "Open complaints", Flag, "/admin/complaints"],
+];
+const formatNumber = new Intl.NumberFormat("en-PH").format;
 
 function isInTab(status, tab) {
   if (tab === "All") return true;
@@ -63,267 +54,187 @@ export default function Dashboard() {
   const [loadError, setLoadError] = useState(false);
 
   useEffect(() => {
-    let isMounted = true;
-    Promise.allSettled([getStats(), getAdminRentals()])
-      .then(([statsResult, rentalsResult]) => {
-        if (!isMounted) return;
-
-        if (statsResult.status === "fulfilled") {
+    let current = true;
+    Promise.allSettled([getStats(), getAdminRentals()]).then(
+      ([statsResult, rentalsResult]) => {
+        if (!current) return;
+        if (statsResult.status === "fulfilled")
           setStats(statsResult.value.data?.data || {});
-        } else {
-          console.warn(
-            "Could not load admin dashboard statistics:",
-            statsResult.reason,
-          );
-          setLoadError(true);
-        }
-
-        if (rentalsResult.status === "fulfilled") {
+        if (rentalsResult.status === "fulfilled")
           setRentals(rentalsResult.value.data?.data || []);
-        } else {
-          console.warn(
-            "Could not load admin dashboard rentals:",
-            rentalsResult.reason,
-          );
-          setLoadError(true);
-        }
-      })
-      .finally(() => {
-        if (isMounted) setLoading(false);
-      });
-
+        setLoadError(
+          [statsResult, rentalsResult].some((r) => r.status === "rejected"),
+        );
+        setLoading(false);
+      },
+    );
     return () => {
-      isMounted = false;
+      current = false;
     };
   }, []);
 
-  const filteredRentals = useMemo(
+  const filtered = useMemo(
     () => rentals.filter((rental) => isInTab(rental.status, activeTab)),
     [rentals, activeTab],
   );
-
-  const reportedTotal = (key) =>
-    stats[key] == null ? undefined : Number(stats[key]);
+  const total = (key) =>
+    loading || stats[key] == null ? "—" : formatNumber(Number(stats[key]));
+  const pending = Number(stats.pendingRentals);
 
   return (
-    <div className="ledger-dashboard">
-      <div className="ledger-content">
-        <LedgerOverview
-          title="Admin Overview"
-          loading={loading}
-          action={{ to: "/admin/rentals", label: "Review rentals" }}
-          groups={[
-            {
-              title: "Marketplace",
-              items: [
-                { label: "Users", value: reportedTotal("totalUsers") },
-                { label: "Listings", value: reportedTotal("totalProducts") },
-              ],
-            },
-            {
-              title: "Rental activity",
-              items: [
-                {
-                  label: "Pending",
-                  value: reportedTotal("pendingRentals"),
-                  highlight: true,
-                },
-                { label: "Active", value: reportedTotal("activeRentals") },
-                {
-                  label: "Completed",
-                  value: reportedTotal("completedRentals"),
-                },
-              ],
-            },
-          ]}
-        />
-        <section className="ledger-rentals space-y-4">
-          <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-            <div>
-              <div className="flex items-baseline gap-2.5">
-                <h2 className="text-lg font-extrabold tracking-tight text-gray-900">
-                  Rental requests
-                </h2>
-              </div>
-              <p className="mt-0.5 text-xs text-gray-500">
-                {filteredRentals.length} bookings and customer requests in view
-              </p>
-            </div>
-
-            <div className="inline-flex max-w-full self-start overflow-x-auto rounded-xl border border-gray-200/90 bg-white p-1 text-xs font-semibold text-gray-600 shadow-sm sm:self-auto">
-              {TABS.map((tab) => (
-                <button
-                  key={tab}
-                  type="button"
-                  onClick={() => setActiveTab(tab)}
-                  aria-pressed={activeTab === tab}
-                  className="ledger-filter-button"
-                >
-                  {tab}
-                </button>
-              ))}
-            </div>
+    <WorkspacePage
+      title="Admin Overview"
+      description="What needs your attention across Rent-A-Way today."
+    >
+      {loadError && (
+        <p
+          role="alert"
+          className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900"
+        >
+          Some overview data could not be loaded. You can still open each
+          section from the navigation.
+        </p>
+      )}
+      <div aria-busy={loading} className="grid gap-4 lg:grid-cols-2">
+        <section className="admin-hero flex flex-col justify-between gap-8 p-5 sm:p-7">
+          <div>
+            <h2 className="text-sm font-semibold text-[#f6dfad]">
+              Pending rental requests
+            </h2>
+            <p className="mt-3 text-6xl font-bold leading-none tracking-tight tabular-nums">
+              {total("pendingRentals")}
+            </p>
+            <p className="mt-3 text-sm text-slate-200">
+              {loading
+                ? "Loading requests…"
+                : stats.pendingRentals == null
+                  ? "Request totals are unavailable right now."
+                  : pending > 0
+                    ? "Waiting for a supplier to respond."
+                    : "No requests are waiting."}
+            </p>
           </div>
-
-          <div className="overflow-hidden rounded-2xl border border-gray-200/90 bg-white shadow-sm">
-            {loadError && (
-              <div
-                role="status"
-                className="border-b border-amber-100 bg-amber-50 px-5 py-3 text-xs text-amber-900"
-              >
-                Some dashboard data could not be loaded. You can still open each
-                admin section from the workspace navigation.
-              </div>
-            )}
-            <div className="overflow-x-auto">
-              <table
-                className={`w-full border-collapse text-left ${filteredRentals.length ? "ledger-data-table" : ""}`}
-              >
-                <thead
-                  className={
-                    filteredRentals.length
-                      ? undefined
-                      : "hidden sm:table-header-group"
-                  }
-                >
-                  <tr className="border-b border-gray-100 bg-gray-50/75 text-[11px] font-bold uppercase tracking-wider text-gray-400">
-                    <th className="px-5 py-3">Equipment &amp; Renter</th>
-                    <th className="px-4 py-3">Rental Duration</th>
-                    <th className="px-4 py-3">Dates</th>
-                    <th className="px-4 py-3">Amount</th>
-                    <th className="px-4 py-3">Status</th>
-                    <th className="px-5 py-3 text-right">Admin Action</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-gray-100 text-xs">
-                  {loading ? (
-                    <tr>
-                      <td colSpan={6}>
-                        <div className="flex flex-col items-center justify-center py-16">
-                          <LoadingSpinner />
-                          <p className="mt-3 text-xs text-gray-400">
-                            Loading platform bookings…
-                          </p>
-                        </div>
-                      </td>
-                    </tr>
-                  ) : filteredRentals.length === 0 ? (
-                    <tr>
-                      <td colSpan={6}>
-                        <div className="ledger-empty px-4 py-10 text-center">
-                          <ClipboardList className="mx-auto mb-2 h-10 w-10 text-gray-300" />
-                          <h3 className="text-sm font-bold text-gray-800">
-                            {rentals.length
-                              ? "No bookings in this status"
-                              : "No rental requests yet"}
-                          </h3>
-                          <p className="mx-auto mt-1 max-w-sm text-xs text-gray-400">
-                            {rentals.length
-                              ? "Choose another status filter to see more platform bookings."
-                              : "New customer requests will appear here as renters make bookings."}
-                          </p>
-                        </div>
-                      </td>
-                    </tr>
-                  ) : (
-                    filteredRentals.map((rental) => {
-                      const status = String(
-                        rental.status || "pending",
-                      ).toLowerCase();
-                      const title =
-                        rental.product_title ||
-                        rental.title ||
-                        "Equipment item";
-                      return (
-                        <tr
-                          key={rental.id}
-                          className="group transition hover:bg-amber-50/30"
-                        >
-                          <td className="px-5 py-4">
-                            <div className="flex items-center gap-3.5">
-                              <div className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-blue-100 bg-blue-50 text-blue-800">
-                                <Package className="h-5 w-5" />
-                              </div>
-                              <div className="min-w-0">
-                                <div className="max-w-[240px] truncate font-bold text-gray-900">
-                                  {title}
-                                </div>
-                                <div className="mt-1 truncate text-[11px] text-gray-500">
-                                  {rental.customer_name || "Renter"} · Supplier:{" "}
-                                  {rental.supplier_name || "—"}
-                                </div>
-                              </div>
-                            </div>
-                          </td>
-                          <td className="px-4 py-4 text-gray-600">
-                            {rentalDuration(rental)}
-                          </td>
-                          <td className="px-4 py-4 whitespace-nowrap text-gray-600">
-                            {formatDate(rental.start_date)} –{" "}
-                            {formatDate(rental.end_date)}
-                          </td>
-                          <td className="px-4 py-4 whitespace-nowrap font-bold text-gray-900">
-                            {formatMoney(rental.total_price)}
-                          </td>
-                          <td className="px-4 py-4">
-                            <span
-                              className={`inline-flex rounded-full border px-2.5 py-1 text-[10px] font-bold capitalize ${STATUS_STYLES[status] || "border-gray-200 bg-gray-50 text-gray-700"}`}
-                            >
-                              {status}
-                            </span>
-                          </td>
-                          <td className="px-5 py-4 text-right">
-                            <Link
-                              to="/admin/rentals"
-                              className="inline-flex items-center gap-1 font-semibold text-blue-800 hover:text-blue-950 hover:underline"
-                            >
-                              Review <ArrowUpRight className="h-3.5 w-3.5" />
-                            </Link>
-                          </td>
-                        </tr>
-                      );
-                    })
-                  )}
-                </tbody>
-              </table>
-            </div>
-          </div>
-
-          <div className="grid gap-3 sm:grid-cols-3">
-            <Link
-              to="/admin/users"
-              className="flex items-center justify-between rounded-xl border border-gray-200 bg-white px-4 py-3 text-xs font-semibold text-gray-700 transition hover:border-blue-200 hover:bg-blue-50/50"
-            >
-              <span className="flex items-center gap-2">
-                <Users className="h-4 w-4 text-blue-700" /> Manage users
-              </span>
-              <ArrowUpRight className="h-4 w-4 text-gray-400" />
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <Link to="/admin/rentals" className="admin-hero-action">
+              Review rentals <ArrowRight size={16} aria-hidden="true" />
             </Link>
-            <Link
-              to="/admin/complaints"
-              className="flex items-center justify-between rounded-xl border border-gray-200 bg-white px-4 py-3 text-xs font-semibold text-gray-700 transition hover:border-amber-200 hover:bg-amber-50/50"
-            >
-              <span className="flex items-center gap-2">
-                <Flag className="h-4 w-4 text-amber-700" />{" "}
-                {loading || reportedTotal("openComplaints") == null
-                  ? "Review complaints"
-                  : `${reportedTotal("openComplaints")} open complaints`}
-              </span>
-              <ArrowUpRight className="h-4 w-4 text-gray-400" />
-            </Link>
-            <Link
-              to="/admin/reports"
-              className="flex items-center justify-between rounded-xl border border-gray-200 bg-white px-4 py-3 text-xs font-semibold text-gray-700 transition hover:border-emerald-200 hover:bg-emerald-50/50"
-            >
-              <span className="flex items-center gap-2">
-                <BarChart3 className="h-4 w-4 text-emerald-700" /> Open platform
-                reports
-              </span>
-              <ArrowUpRight className="h-4 w-4 text-gray-400" />
-            </Link>
+            <p className="text-sm text-slate-200">
+              <span className="font-bold tabular-nums text-white">
+                {total("completedRentals")}
+              </span>{" "}
+              completed so far
+            </p>
           </div>
         </section>
+        <div className="grid grid-cols-2 gap-3 sm:gap-4">
+          {TILES.map(([key, label, Icon, to]) => (
+            <Link
+              key={key}
+              to={to}
+              className="workspace-surface admin-tile group flex min-w-0 flex-col justify-between gap-5 p-4 sm:p-5"
+            >
+              <span className="flex items-center justify-between">
+                <span className="grid h-10 w-10 place-items-center rounded-xl bg-[#f8f1e1] text-[#8a5a0b]">
+                  <Icon size={18} aria-hidden="true" />
+                </span>
+                <ArrowUpRight
+                  size={18}
+                  aria-hidden="true"
+                  className="text-slate-400 group-hover:text-[#14263f]"
+                />
+              </span>
+              <span>
+                <span className="block text-3xl font-bold tracking-tight tabular-nums text-[#14263f]">
+                  {total(key)}
+                </span>
+                <span className="mt-1 block text-sm font-medium text-slate-600">
+                  {label}
+                </span>
+              </span>
+            </Link>
+          ))}
+        </div>
       </div>
-    </div>
+
+      <section className="workspace-surface min-w-0 overflow-hidden">
+        <div className="flex flex-col gap-3 border-b border-slate-100 p-4 sm:px-5 lg:flex-row lg:items-center lg:justify-between">
+          <h2 className="text-lg font-bold tracking-tight text-[#14263f]">
+            Recent rental requests
+          </h2>
+          <AdminChips
+            label="Filter recent requests by status"
+            value={activeTab}
+            onChange={setActiveTab}
+            options={TABS.map((tab) => ({ value: tab, label: tab }))}
+          />
+        </div>
+        {loading ? (
+          <div role="status" className="space-y-3 p-5">
+            <span className="sr-only">Loading rental requests…</span>
+            {[1, 2, 3].map((n) => (
+              <div
+                key={n}
+                className="h-12 rounded-xl bg-slate-100 motion-safe:animate-pulse"
+              />
+            ))}
+          </div>
+        ) : filtered.length === 0 ? (
+          <WorkspaceEmpty
+            icon={ClipboardList}
+            title={
+              rentals.length
+                ? "No recent requests with this status"
+                : "No rental requests yet"
+            }
+          >
+            <p>
+              {rentals.length
+                ? "Choose another status to see more requests."
+                : "New customer requests will appear here as renters make bookings."}
+            </p>
+          </WorkspaceEmpty>
+        ) : (
+          <>
+            <ul className="divide-y divide-slate-100">
+              {filtered.slice(0, VISIBLE_ROWS).map((rental) => (
+                <li
+                  key={rental.id}
+                  className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2 px-4 py-3.5 transition-colors hover:bg-[#fdfaf3] sm:px-5 md:grid-cols-[minmax(0,2fr)_minmax(0,1.3fr)_6rem_6.5rem]"
+                >
+                  <div className="flex min-w-0 items-center gap-3">
+                    <AdminAvatar name={rental.customer_name} />
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-semibold text-slate-900">
+                        {rental.product_title || "Equipment rental"}
+                      </p>
+                      <p className="truncate text-xs text-slate-600">
+                        {rental.customer_name || "Renter"} from{" "}
+                        {rental.supplier_name || "supplier"}
+                      </p>
+                    </div>
+                  </div>
+                  <p className="order-3 text-xs text-slate-600 md:order-none md:text-sm">
+                    {adminDate(rental.start_date)} – {adminDate(rental.end_date)}
+                  </p>
+                  <p className="order-4 text-right text-sm font-bold tabular-nums text-slate-900 md:order-none">
+                    ₱{Number(rental.total_price || 0).toLocaleString("en-PH")}
+                  </p>
+                  <div className="text-right">
+                    <AdminBadge className={STATUS_STYLES[rental.status]}>
+                      {rental.status}
+                    </AdminBadge>
+                  </div>
+                </li>
+              ))}
+            </ul>
+            <div className="border-t border-slate-100 px-4 py-3 sm:px-5">
+              <Link to="/admin/rentals" className={adminActionClass}>
+                View all rentals <ArrowRight size={14} aria-hidden="true" />
+              </Link>
+            </div>
+          </>
+        )}
+      </section>
+    </WorkspacePage>
   );
 }
