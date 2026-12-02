@@ -821,8 +821,26 @@ export default function Messages() {
       )}
 
       <header className={activeUser ? "hidden md:block" : ""}>
-        <h1 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">Messages</h1>
-        <p className="mt-1.5 text-sm text-slate-600">Find and continue your conversations on Rent-A-Way.</p>
+        {user?.role === "admin" ? (
+          <h1>
+            {conversations.length ? (
+              <>
+                <span className="sr-only">Messages: </span>
+                {conversations.length}{" "}
+                <em>
+                  {conversations.length === 1 ? "conversation." : "conversations."}
+                </em>
+              </>
+            ) : (
+              "Messages"
+            )}
+          </h1>
+        ) : (
+          <>
+            <h1 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">Messages</h1>
+            <p className="mt-1.5 text-sm text-slate-600">Find and continue your conversations on Rent-A-Way.</p>
+          </>
+        )}
       </header>
 
       <div className={`workspace-surface flex min-w-0 overflow-hidden ${showChat ? "h-[max(22rem,calc(100dvh-10rem))] md:h-[max(28rem,calc(100dvh-16rem))]" : ""}`}>

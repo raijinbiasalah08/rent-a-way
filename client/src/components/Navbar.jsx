@@ -19,6 +19,7 @@ import {
 import { getCategories } from "../api/products";
 import { useSocket } from "../context/SocketContext";
 import { apiAssetUrl } from "../config";
+import { AdminSwitcher } from "./AdminNavigation";
 import InstallAppDialog from "./InstallAppDialog";
 
 const CATEGORIES = [
@@ -280,6 +281,10 @@ export default function Navbar({ workspaceRole }) {
               : "flex items-center justify-between h-16"
           }
         >
+          {workspaceRole === "admin" ? (
+            <AdminSwitcher />
+          ) : (
+            <>
           {/* Logo */}
           <Link
             to="/"
@@ -370,6 +375,8 @@ export default function Navbar({ workspaceRole }) {
               </button>
             )}
           </div>
+            </>
+          )}
 
           {/* Desktop Auth Buttons */}
           <div
@@ -587,6 +594,37 @@ export default function Navbar({ workspaceRole }) {
                           </Link>
                         )}
                       </div>
+
+                      {workspaceRole === "admin" && (
+                        <div className="py-1 border-t border-gray-100">
+                          {[
+                            ["/browse", "Browse rentals"],
+                            ["/map", "Roxas map"],
+                            ["/how-it-works", "How it works"],
+                            ["/community", "Community"],
+                          ].map(([to, label]) => (
+                            <Link
+                              key={to}
+                              to={to}
+                              className="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 hover:text-[#1e3a8a] transition"
+                            >
+                              {label}
+                            </Link>
+                          ))}
+                          {!isAppInstalled && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setProfileOpen(false);
+                                handleInstallClick();
+                              }}
+                              className="block w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 hover:text-[#1e3a8a] transition"
+                            >
+                              Install app
+                            </button>
+                          )}
+                        </div>
+                      )}
 
                       <div className="py-1 border-t border-gray-100">
                         <button

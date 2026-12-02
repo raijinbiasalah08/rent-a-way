@@ -1,10 +1,18 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { QrCode, Receipt } from "lucide-react";
+import { QrCode } from "lucide-react";
 import toast from "react-hot-toast";
 import api from "../../api/axios";
 import { apiAssetUrl } from "../../config";
-import WorkspacePage, { WorkspaceEmpty } from "../../components/WorkspacePage";
+import {
+  AdminAvatar,
+  AdminEntries,
+  AdminHeadline,
+  AdminSkeleton,
+  adminActionClass,
+  adminDate,
+} from "../../components/AdminRecords";
+import WorkspacePage from "../../components/WorkspacePage";
 import AdminDialog from "../../components/AdminDialog";
 
 const pesos = new Intl.NumberFormat("en-PH", {
@@ -126,137 +134,112 @@ export default function Wallet() {
       });
     return () => controller.abort();
   }, [page, retry]);
+  const payments = Number(wallet?.summary.payments || 0);
+  const headline = !wallet
+    ? {}
+    : payments
+      ? {
+          lead: `${pesos.format(wallet.summary.collected)} collected`,
+          accent: `from ${payments} ${payments === 1 ? "payment" : "payments"}.`,
+        }
+      : { lead: "Nothing collected", accent: "yet." };
   return (
     <WorkspacePage
-      title="Subscription wallet"
-      description="Track subscription payments confirmed by your admin team."
-      action={
-        <Link className="workspace-secondary" to="/admin/users">
-          Review subscriptions
-        </Link>
-      }
+      title={<AdminHeadline page="Wallet" {...headline} />}
     >
       {failed ? (
         <div role="alert">
           Could not load the wallet.{" "}
           <button
-            className="workspace-secondary"
+            className="daybook-link"
             onClick={() => setRetry(retry + 1)}
           >
             Try again
           </button>
         </div>
       ) : !wallet ? (
-        <div role="status" className="grid gap-4 md:grid-cols-2">
-          <span className="sr-only">Loading wallet…</span>
-          {[1, 2].map((n) => (
-            <div
-              key={n}
-              className="workspace-surface h-40 motion-safe:animate-pulse"
-            />
-          ))}
-        </div>
+        <AdminSkeleton noun="wallet" rows={3} />
       ) : (
         <>
-          <div className="grid gap-4 md:grid-cols-2">
-            <section className="admin-hero p-5 sm:p-7">
-              <h2 className="text-sm font-semibold text-[#f6dfad]">Total collected</h2>
-              <p className="my-3 text-5xl font-bold tracking-tight tabular-nums">
-                {pesos.format(wallet.summary.collected)}
+          <Link className="daybook-link -ml-1.5 justify-self-start" to="/admin/users">
+            Review subscriptions
+          </Link>
+          <section className="flex flex-wrap items-center justify-between gap-5 border-t-2 border-[#14263f] pt-4">
+            <div>
+              <h2 className="flex items-center gap-2 text-lg font-bold tracking-tight text-[#14263f]">
+                <QrCode size={18} aria-hidden="true" /> GCash receiving account
+              </h2>
+              <p className="mb-4 mt-1 text-slate-600">
+                {wallet.receiver?.account_name ||
+                  "Set up the account suppliers will pay."}
               </p>
-              <p className="text-sm text-slate-200">
-                {wallet.summary.payments} confirmed{" "}
-                {Number(wallet.summary.payments) === 1 ? "payment" : "payments"}
-              </p>
-            </section>
-            <section className="workspace-surface flex flex-wrap items-center justify-between gap-3 p-5">
-              <div>
-                <h2 className="flex items-center gap-2 font-semibold">
-                  <QrCode size={18} /> GCash receiving account
-                </h2>
-                <p className="my-2 text-sm text-slate-600">
-                  {wallet.receiver?.account_name ||
-                    "Set up the account suppliers will pay."}
-                </p>
-                <button
-                  className="workspace-secondary"
-                  onClick={() => setEditing(true)}
-                >
-                  {wallet.receiver
-                    ? "Change receiving account"
-                    : "Set up GCash QR"}
-                </button>
-              </div>
-              {wallet.receiver && (
-                <a
-                  href={apiAssetUrl(wallet.receiver.qr_url)}
-                  target="_blank"
-                  rel="noreferrer"
-                >
-                  <img
-                    className="h-20 w-20 object-contain"
-                    alt="View receiving QR at full size"
-                    src={apiAssetUrl(wallet.receiver.qr_url)}
-                  />
-                </a>
-              )}
-            </section>
-          </div>
-          <section className="workspace-surface overflow-hidden">
-            <h2 className="border-b border-slate-100 px-5 py-4 text-lg font-bold tracking-tight text-[#14263f]">Confirmed payments</h2>
+              <button
+                type="button"
+                className="daybook-primary"
+                onClick={() => setEditing(true)}
+              >
+                {wallet.receiver ? "Change receiving account" : "Set up GCash QR"}
+              </button>
+            </div>
+            {wallet.receiver && (
+              <a
+                href={apiAssetUrl(wallet.receiver.qr_url)}
+                target="_blank"
+                rel="noreferrer"
+              >
+                <img
+                  className="h-28 w-28 object-contain"
+                  alt="View receiving QR at full size"
+                  src={apiAssetUrl(wallet.receiver.qr_url)}
+                />
+              </a>
+            )}
+          </section>
+          <section>
+            <h2 className="mb-5 text-xl font-bold tracking-tight text-[#14263f]">
+              Confirmed payments
+            </h2>
             {wallet.data.length ? (
-              <div className="overflow-x-auto">
-                <table className="w-full text-left text-sm">
-                  <thead className="bg-slate-50 text-slate-600">
-                    <tr>
-                      {[
-                        "Confirmed",
-                        "Supplier",
-                        "Plan",
-                        "Reference",
-                        "Amount",
-                      ].map((label) => (
-                        <th scope="col" className="px-4 py-3" key={label}>
-                          {label}
-                        </th>
-                      ))}
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {wallet.data.map((row) => (
-                      <tr className="border-t border-slate-100" key={row.id}>
-                        <td className="whitespace-nowrap px-4 py-3">
-                          {new Date(row.reviewed_at).toLocaleDateString(
-                            "en-PH",
-                          )}
-                        </td>
-                        <td className="px-4">{row.supplier}</td>
-                        <td className="px-4">
-                          {row.plan === "student"
-                            ? "Premium Student"
-                            : "Premium Business"}
-                        </td>
-                        <td className="px-4">
-                          {row.reference || "Manual confirmation"}
-                        </td>
-                        <td className="px-4 font-semibold">
-                          {pesos.format(row.amount)}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+              <AdminEntries
+                records={wallet.data.map((row) => ({
+                  ...row,
+                  created_at: row.reviewed_at,
+                }))}
+                entry={(row) => ({
+                  media: <AdminAvatar name={row.supplier} />,
+                  title: row.supplier,
+                  sub:
+                    row.plan === "student"
+                      ? "Premium Student"
+                      : "Premium Business",
+                  meta: (
+                    <>
+                      {row.reference || "Manual confirmation"}
+                      <br />
+                      {adminDate(row.reviewed_at)}
+                    </>
+                  ),
+                  state: (
+                    <strong className="text-lg tabular-nums text-[#14263f]">
+                      {pesos.format(row.amount)}
+                    </strong>
+                  ),
+                })}
+              />
             ) : (
-              <WorkspaceEmpty icon={Receipt} title="No confirmed payments yet">
-                Payments appear here when an admin confirms a supplier’s
-                subscription.
-              </WorkspaceEmpty>
+              <div className="daybook-empty">
+                <h2>No confirmed payments yet</h2>
+                <p>
+                  Payments appear here when an admin confirms a supplier’s
+                  subscription.
+                </p>
+              </div>
             )}
             {wallet.pagination.totalPages > 1 && (
-              <div className="flex items-center justify-end gap-3 border-t p-3 text-sm">
+              <div className="flex items-center justify-end gap-3 pt-5 text-sm">
                 <button
-                  className="workspace-secondary"
+                  type="button"
+                  className={adminActionClass}
                   disabled={page === 1}
                   onClick={() => setPage(page - 1)}
                 >
@@ -264,7 +247,8 @@ export default function Wallet() {
                 </button>
                 Page {page} of {wallet.pagination.totalPages}
                 <button
-                  className="workspace-secondary"
+                  type="button"
+                  className={adminActionClass}
                   disabled={page >= wallet.pagination.totalPages}
                   onClick={() => setPage(page + 1)}
                 >

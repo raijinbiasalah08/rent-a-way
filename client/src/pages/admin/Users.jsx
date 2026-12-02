@@ -1,16 +1,6 @@
 import api from "../../api/axios";
 import { useRef, useState } from "react";
-import {
-  Plus,
-  Pencil,
-  Contact,
-  CreditCard,
-  Users as UsersIcon,
-  Store,
-  ShoppingBag,
-  UserX,
-  UserCheck,
-} from "lucide-react";
+import { Plus, Contact, UserX, UserCheck } from "lucide-react";
 import {
   createAdminUser,
   updateUser,
@@ -21,21 +11,15 @@ import usePagedList from "../../hooks/usePagedList";
 import useAdminSummary from "../../hooks/useAdminSummary";
 import AdminRecords, {
   AdminAvatar,
-  AdminBadge,
   AdminChips,
+  AdminHeadline,
   AdminRowMenu,
-  AdminStats,
-  AdminStatus,
+  AdminState,
   adminActionClass,
   adminDate,
 } from "../../components/AdminRecords";
 import AdminDialog from "../../components/AdminDialog";
 
-const ROLE_COLORS = {
-  admin: "bg-rose-50 text-rose-700",
-  supplier: "bg-blue-50 text-blue-700",
-  customer: "bg-emerald-50 text-emerald-700",
-};
 const blankUser = () => ({
   name: "",
   email: "",
@@ -151,103 +135,81 @@ export default function Users() {
       setSaving(false);
     }
   };
-  const columns = [
-    {
-      key: "account",
-      label: "Account",
-      render: (u) => (
-        <span className="flex min-w-0 items-center gap-3">
-          <AdminAvatar name={u.name} />
-          <span className="block min-w-0">
-            <span className="block font-semibold text-slate-900">
-              {u.name || "Unnamed user"}
-            </span>
-            <span className="mt-0.5 block truncate text-xs font-normal text-slate-600">
-              {u.email || "—"}
-            </span>
-            {u.phone && (
-              <span className="block text-xs font-normal text-slate-500">
-                {u.phone}
-              </span>
-            )}
-          </span>
-        </span>
-      ),
-    },
-    {
-      key: "role",
-      label: "Role",
-      render: (u) => (
-        <AdminBadge className={ROLE_COLORS[u.role]}>{u.role}</AdminBadge>
-      ),
-    },
-    {
-      key: "status",
-      label: "Status",
-      render: (u) => (
-        <AdminStatus active={u.is_active}>
-          {u.is_active ? "Active" : "Suspended"}
-        </AdminStatus>
-      ),
-    },
-    {
-      key: "joined",
-      label: "Joined",
-      render: (u) => (
-        <span className="whitespace-nowrap">{adminDate(u.created_at)}</span>
-      ),
-    },
-    {
-      key: "actions",
-      label: "Actions",
-      align: "right",
-      wide: true,
-      render: (u) => (
-        <div className="flex flex-wrap items-center gap-1.5 lg:flex-nowrap lg:justify-end">
-          {u.role === "supplier" && !!u.is_active && u.requested_package && (
-            <button
-              onClick={() => openDialog("subscription", u)}
-              className={`${adminActionClass} border-amber-200 bg-amber-50 text-amber-900 hover:bg-amber-100`}
-            >
-              <CreditCard size={14} aria-hidden="true" /> Review subscription
-            </button>
-          )}
+  const entry = (u) => ({
+    media: <AdminAvatar name={u.name} />,
+    title: u.name || "Unnamed user",
+    sub: u.email || "—",
+    meta: (
+      <>
+        <strong className="capitalize">{u.role}</strong>
+        {u.phone && `, ${u.phone}`}
+        <br />
+        Joined {adminDate(u.created_at)}
+      </>
+    ),
+    state: (
+      <AdminState tone={u.is_active ? "green" : "red"}>
+        {u.is_active ? "Active" : "Suspended"}
+      </AdminState>
+    ),
+    actions: (
+      <>
+        {u.role === "supplier" && !!u.is_active && u.requested_package && (
           <button
-            onClick={() => openDialog("edit", u)}
-            className={adminActionClass}
+            type="button"
+            onClick={() => openDialog("subscription", u)}
+            className={`${adminActionClass} daybook-request border-amber-300 bg-amber-50 text-amber-900 hover:bg-amber-100`}
           >
-            <Pencil size={14} aria-hidden="true" />
-            Edit
+            Review subscription
           </button>
-          <AdminRowMenu
-            label={`More actions for ${u.name || "this user"}`}
-            items={[
-              {
-                label: "View registration ID",
-                icon: Contact,
-                onClick: () => viewIdentity(u),
-              },
-              {
-                label: u.is_active ? "Suspend account" : "Reactivate account",
-                icon: u.is_active ? UserX : UserCheck,
-                danger: !!u.is_active,
-                onClick: () => openDialog("status", u),
-              },
-            ]}
-          />
-        </div>
-      ),
-    },
-  ];
+        )}
+        <button
+          type="button"
+          onClick={() => openDialog("edit", u)}
+          className="daybook-link"
+        >
+          Edit<span className="sr-only"> {u.name}</span>
+        </button>
+        <AdminRowMenu
+          label={`More actions for ${u.name || "this user"}`}
+          items={[
+            {
+              label: "View registration ID",
+              icon: Contact,
+              onClick: () => viewIdentity(u),
+            },
+            {
+              label: u.is_active ? "Suspend account" : "Reactivate account",
+              icon: u.is_active ? UserX : UserCheck,
+              danger: !!u.is_active,
+              onClick: () => openDialog("status", u),
+            },
+          ]}
+        />
+      </>
+    ),
+  });
+  const suspended = counts?.suspended || 0;
+  const headline =
+    counts?.total == null
+      ? {}
+      : {
+          lead: `${counts.total} ${counts.total === 1 ? "account" : "accounts"},`,
+          accent: suspended ? `${suspended} suspended.` : "none suspended.",
+        };
   return (
     <>
     {identity && <AdminDialog title={`Registration ID — ${identity.name}`} onClose={() => { URL.revokeObjectURL(identity.url); setIdentity(null); }}><img src={identity.url} alt="Registration ID" className="w-full object-contain" /></AdminDialog>}
     <AdminRecords
-      title="Users"
-      description="Manage accounts, roles, and access to Rent-A-Way."
+      title={<AdminHeadline page="Users" {...headline} />}
       noun="users"
       list={list}
-      columns={columns}
+      entry={entry}
+      groupOf={(u) =>
+        u.role === "supplier" && u.requested_package
+          ? "Subscription requests"
+          : null
+      }
       search={search}
       setSearch={setSearch}
       searchLabel="Search by name or email"
@@ -259,26 +221,13 @@ export default function Users() {
       action={
         <button
           onClick={() => openDialog("create")}
-          className="btn-primary min-h-11 text-sm"
+          className="daybook-primary"
         >
-          <Plus size={16} aria-hidden="true" />
-          Add user
+          <Plus size={17} aria-hidden="true" />
+          <span>
+            Add<span className="max-sm:sr-only"> user</span>
+          </span>
         </button>
-      }
-      stats={
-        <AdminStats
-          items={[
-            { label: "Total users", value: counts?.total, icon: UsersIcon },
-            { label: "Suppliers", value: counts && (counts.supplier || 0), icon: Store },
-            { label: "Customers", value: counts && (counts.customer || 0), icon: ShoppingBag },
-            {
-              label: "Suspended",
-              value: counts && (counts.suspended || 0),
-              icon: UserX,
-              tone: "text-red-600",
-            },
-          ]}
-        />
       }
       filters={
         <AdminChips

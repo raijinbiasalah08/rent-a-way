@@ -1,10 +1,9 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
-import WorkspacePage, { WorkspaceEmpty } from "./WorkspacePage";
+import { Helmet } from "react-helmet-async";
+import WorkspacePage from "./WorkspacePage";
 import {
   Search,
   X,
-  Inbox,
-  AlertCircle,
   ChevronLeft,
   ChevronRight,
   MoreHorizontal,
@@ -16,31 +15,51 @@ export const adminActionClass =
 
 const formatNumber = new Intl.NumberFormat("en-PH").format;
 
-export function AdminBadge({
-  children,
-  className = "bg-slate-100 text-slate-700",
-}) {
+const TONES = {
+  green: "text-emerald-800",
+  amber: "text-amber-800",
+  blue: "text-blue-700",
+  violet: "text-violet-700",
+  red: "text-red-700",
+  grey: "text-slate-600",
+};
+export const RENTAL_TONES = {
+  pending: "amber",
+  approved: "blue",
+  active: "green",
+  completed: "grey",
+  returned: "violet",
+  cancelled: "red",
+  declined: "red",
+  rejected: "red",
+};
+
+// A coloured dot and a word.
+export function AdminState({ tone = "grey", children }) {
   return (
-    <span
-      className={`inline-flex max-w-full whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-semibold capitalize ${className}`}
-    >
+    <span className={`daybook-state ${TONES[tone] || TONES.grey}`}>
       {children}
     </span>
   );
 }
 
-// Coloured dot + label, lighter than a badge for on/off states.
-export function AdminStatus({ active, children }) {
+// The sentence that opens each page. Until its numbers load it shows the page
+// name, so a failed request still leaves a sensible heading.
+export function AdminHeadline({ page, lead, accent }) {
   return (
-    <span
-      className={`inline-flex items-center gap-1.5 text-xs font-semibold ${active ? "text-emerald-700" : "text-slate-500"}`}
-    >
-      <span
-        aria-hidden="true"
-        className={`h-2 w-2 rounded-full ${active ? "bg-emerald-500" : "bg-slate-400"}`}
-      />
-      {children}
-    </span>
+    <>
+      <Helmet>
+        <title>{`${page} | Rent-A-Way admin`}</title>
+      </Helmet>
+      {lead ? (
+        <>
+          <span className="sr-only">{page}: </span>
+          {lead} {accent && <em>{accent}</em>}
+        </>
+      ) : (
+        page
+      )}
+    </>
   );
 }
 
@@ -87,82 +106,88 @@ export function adminDate(value) {
       });
 }
 
-// Summary number cards shown above a records table.
-const STAT_COLUMNS = {
-  3: "sm:grid-cols-3",
-  4: "md:grid-cols-4",
-  5: "md:grid-cols-3 lg:grid-cols-5",
-};
-export function AdminStats({ items }) {
-  return (
-    <dl
-      className={`grid grid-cols-2 gap-3 ${STAT_COLUMNS[items.length] || "md:grid-cols-4"}`}
-    >
-      {items.map(({ label, value, icon: Icon, tone = "text-[#233f74]" }) => (
-        <div
-          key={label}
-          className="workspace-surface flex min-w-0 items-center gap-3 p-3 sm:p-4"
-        >
-          {Icon && (
-            <span
-              className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-slate-100 ${tone}`}
-            >
-              <Icon size={18} aria-hidden="true" />
-            </span>
-          )}
-          <div className="min-w-0">
-            <dt className="truncate text-xs font-semibold text-slate-600">
-              {label}
-            </dt>
-            <dd className="text-xl font-bold tabular-nums text-slate-900">
-              {value == null ? (
-                <span className="mt-1 block h-6 w-10 rounded bg-slate-200 motion-safe:animate-pulse">
-                  <span className="sr-only">Loading</span>
-                </span>
-              ) : (
-                formatNumber(value)
-              )}
-            </dd>
-          </div>
-        </div>
-      ))}
-    </dl>
-  );
-}
-
-// Single-choice filter shown as pill buttons, each with an optional count.
+// Single-choice filter written as words, each with an optional count.
 export function AdminChips({ label, value, onChange, options }) {
   return (
     <fieldset className="min-w-0">
       <legend className="sr-only">{label}</legend>
-      <div className="flex gap-1.5 overflow-x-auto pb-0.5 [scrollbar-width:none]">
-        {options.map((option) => {
-          const selected = value === option.value;
-          return (
-            <button
-              key={option.value || "all"}
-              type="button"
-              aria-pressed={selected}
-              onClick={() => onChange(option.value)}
-              className={`inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full border px-3.5 text-xs font-semibold capitalize transition-colors ${
-                selected
-                  ? "border-[#14263f] bg-[#14263f] text-white"
-                  : "border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50"
-              }`}
-            >
-              {option.label}
-              {option.count != null && (
-                <span
-                  className={`rounded-full px-1.5 py-0.5 text-[11px] tabular-nums ${selected ? "bg-white/20 text-white" : "bg-slate-100 text-slate-600"}`}
-                >
-                  {formatNumber(option.count)}
-                </span>
-              )}
-            </button>
-          );
-        })}
+      <div className="daybook-words">
+        {options.map((option) => (
+          <button
+            key={option.value || "all"}
+            type="button"
+            aria-pressed={value === option.value}
+            onClick={() => onChange(option.value)}
+          >
+            {option.label}
+            {option.count != null && (
+              <span className="tabular-nums"> {formatNumber(option.count)}</span>
+            )}
+          </button>
+        ))}
       </div>
     </fieldset>
+  );
+}
+
+function monthOf(record) {
+  const date = new Date(record.created_at);
+  return Number.isNaN(date.getTime())
+    ? "Undated"
+    : date.toLocaleDateString("en-PH", { month: "long", year: "numeric" });
+}
+
+// Records in their given order, with a heading wherever the month (or a custom
+// group) changes.
+export function AdminEntries({ records, entry, groupOf = monthOf }) {
+  const groups = [];
+  for (const record of records) {
+    const label = groupOf(record) || monthOf(record);
+    const last = groups[groups.length - 1];
+    if (last?.label === label) last.records.push(record);
+    else groups.push({ label, records: [record] });
+  }
+  return groups.map((group, index) => (
+    <section key={`${group.label}-${index}`} className="daybook-group">
+      <h2 className="daybook-month">{group.label}</h2>
+      <ul>
+        {group.records.map((record) => {
+          const { media, title, sub, meta, state, actions } = entry(record);
+          return (
+            <li key={record.id} className="daybook-entry">
+              {media}
+              <div className="min-w-0">
+                <h3>{title}</h3>
+                {sub && <p className="daybook-sub">{sub}</p>}
+              </div>
+              <div className="daybook-meta">{meta}</div>
+              {state}
+              <div className="daybook-actions">{actions}</div>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  ));
+}
+
+export function AdminSkeleton({ noun, rows = 6 }) {
+  return (
+    <div role="status" className="border-t-2 border-[#14263f]">
+      <span className="sr-only">Loading {noun}…</span>
+      {Array.from({ length: rows }, (_, n) => (
+        <div
+          key={n}
+          className="flex items-center gap-4 border-b border-[#e6e0d5] py-4"
+        >
+          <div className="h-10 w-10 shrink-0 rounded-full bg-[#eee8dc] motion-safe:animate-pulse" />
+          <div className="grid flex-1 gap-2">
+            <div className="h-3.5 w-1/3 rounded bg-[#eee8dc] motion-safe:animate-pulse" />
+            <div className="h-3 w-1/4 rounded bg-[#eee8dc] motion-safe:animate-pulse" />
+          </div>
+        </div>
+      ))}
+    </div>
   );
 }
 
@@ -305,8 +330,8 @@ export function AdminPagination({ list, noun }) {
   const first = total ? (page - 1) * pageSize + 1 : 0;
   const last = (page - 1) * pageSize + data.length;
   return (
-    <div className="flex flex-col gap-3 border-t border-slate-200 bg-slate-50/60 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-slate-600">
+    <div className="flex flex-col gap-3 pt-5 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-slate-600">
         <p role="status">
           Showing{" "}
           <span className="font-semibold tabular-nums text-slate-900">
@@ -324,7 +349,7 @@ export function AdminPagination({ list, noun }) {
             id={sizeId}
             value={pageSize}
             onChange={(e) => setPageSize(e.target.value)}
-            className="h-9 rounded-lg border border-slate-300 bg-white px-2 text-sm"
+            className="h-11 rounded-lg border border-[#cfc7b8] bg-white px-2 text-sm"
           >
             {PAGE_SIZES.map((size) => (
               <option key={size} value={size}>
@@ -396,11 +421,10 @@ export function AdminPagination({ list, noun }) {
 
 export default function AdminRecords({
   title,
-  description,
   noun,
-  icon: Icon,
   list,
-  columns,
+  entry,
+  groupOf,
   search,
   setSearch,
   searchLabel,
@@ -408,7 +432,6 @@ export default function AdminRecords({
   filtered,
   onReset,
   action,
-  stats,
   emptyDescription,
   emptyAction,
   children,
@@ -417,176 +440,72 @@ export default function AdminRecords({
   // Keep the current rows on screen while the next page or filter loads.
   const firstLoad = loading && !data.length;
   return (
-    <WorkspacePage title={title} description={description} action={action}>
-      {stats}
-      <section
-        aria-label={`${title} records`}
-        className="workspace-surface min-w-0 overflow-hidden"
-      >
-        <div className="flex flex-col gap-3 border-b border-slate-200 px-4 py-3 lg:flex-row lg:items-center">
-          {setSearch && (
-            <div className="relative min-w-0 lg:w-80 lg:shrink-0">
-              <label htmlFor={`admin-${noun}-search`} className="sr-only">
-                {searchLabel}
-              </label>
-              <Search
-                className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500"
-                aria-hidden="true"
-              />
-              <input
-                id={`admin-${noun}-search`}
-                type="search"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                placeholder={searchLabel}
-                className="h-11 w-full min-w-0 rounded-lg border border-slate-300 bg-white pl-9 pr-11 text-base focus:border-blue-600 sm:text-sm [&::-webkit-search-cancel-button]:appearance-none"
-              />
-              {search && (
-                <button
-                  type="button"
-                  aria-label="Clear search"
-                  onClick={() => setSearch("")}
-                  className="absolute right-0 top-0 flex h-11 w-11 items-center justify-center rounded-lg text-slate-600 hover:bg-slate-100"
-                >
-                  <X size={16} />
-                </button>
-              )}
-            </div>
-          )}
-          <div className="min-w-0 flex-1">{filters}</div>
-          {filtered && (
-            <button
-              type="button"
-              onClick={onReset}
-              className="min-h-11 shrink-0 self-start rounded-lg px-2 text-sm font-semibold text-blue-800 hover:bg-blue-50 lg:self-auto"
-            >
-              Reset filters
-            </button>
-          )}
-        </div>
+    <WorkspacePage title={title}>
+      <div className="grid gap-4">
+        {filters}
+        {(setSearch || action) && (
+          <div className="flex gap-3">
+            {setSearch && (
+              <div className="daybook-search min-w-0 flex-1">
+                <label htmlFor={`admin-${noun}-search`} className="sr-only">
+                  {searchLabel}
+                </label>
+                <Search size={17} aria-hidden="true" />
+                <input
+                  id={`admin-${noun}-search`}
+                  type="search"
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  placeholder={searchLabel}
+                />
+                {search && (
+                  <button
+                    type="button"
+                    aria-label="Clear search"
+                    onClick={() => setSearch("")}
+                  >
+                    <X size={17} />
+                  </button>
+                )}
+              </div>
+            )}
+            {action}
+          </div>
+        )}
+      </div>
+      <section aria-label={`${noun} records`} className="min-w-0">
         <div
           aria-busy={loading}
           className={`admin-records-body ${loading && !firstLoad ? "opacity-50" : ""}`}
         >
           {firstLoad ? (
-            <div role="status">
-              <span className="sr-only">Loading {noun}…</span>
-              <div className="divide-y divide-slate-100">
-                {Array.from({ length: Math.min(pageSize || 10, 6) }, (_, n) => (
-                  <div key={n} className="flex items-center gap-3 px-4 py-4">
-                    <div className="h-9 w-9 shrink-0 rounded-full bg-slate-100 motion-safe:animate-pulse" />
-                    <div className="grid flex-1 gap-2">
-                      <div className="h-3 w-1/3 rounded bg-slate-100 motion-safe:animate-pulse" />
-                      <div className="h-3 w-1/5 rounded bg-slate-100 motion-safe:animate-pulse" />
-                    </div>
-                    <div className="hidden h-6 w-20 rounded-full bg-slate-100 motion-safe:animate-pulse sm:block" />
-                  </div>
-                ))}
-              </div>
-            </div>
+            <AdminSkeleton noun={noun} rows={Math.min(pageSize || 10, 6)} />
           ) : error ? (
-            <div role="alert" className="px-6 py-12 text-center">
-              <AlertCircle className="mx-auto mb-3 text-red-500" />
-              <h2 className="font-semibold text-slate-900">
-                Couldn’t load {noun}
-              </h2>
-              <p className="mt-2 text-sm text-slate-500">
-                Check your connection and try again.
-              </p>
-              <button onClick={reload} className={`${adminActionClass} mt-5`}>
+            <div role="alert" className="daybook-empty">
+              <h2>Couldn’t load {noun}</h2>
+              <p>Check your connection and try again.</p>
+              <button type="button" onClick={reload} className="daybook-link">
                 Try again
               </button>
             </div>
           ) : !data.length ? (
-            <WorkspaceEmpty
-              icon={Inbox}
-              title={filtered ? `No matching ${noun}` : `No ${noun} yet`}
-            >
+            <div className="daybook-empty">
+              <h2>{filtered ? `No matching ${noun}` : `No ${noun} yet`}</h2>
               <p>
                 {filtered
                   ? "Change or clear your filters to see more results."
                   : emptyDescription || `New ${noun} will appear here.`}
               </p>
               {filtered ? (
-                <button
-                  onClick={onReset}
-                  className={`${adminActionClass} mt-5`}
-                >
+                <button type="button" onClick={onReset} className="daybook-link">
                   Reset filters
                 </button>
               ) : (
-                emptyAction && <div className="mt-5">{emptyAction}</div>
+                emptyAction
               )}
-            </WorkspaceEmpty>
+            </div>
           ) : (
-            <>
-              <ul className="divide-y divide-slate-100 lg:hidden">
-                {data.map((record) => (
-                  <li key={record.id} className="min-w-0 px-4 py-4">
-                    <div className="mb-3 flex min-w-0 items-center gap-3">
-                      {Icon && (
-                        <div className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-slate-100 text-slate-600">
-                          <Icon size={18} aria-hidden="true" />
-                        </div>
-                      )}
-                      <h2 className="min-w-0 flex-1 break-words text-base font-semibold text-slate-900 [overflow-wrap:anywhere]">
-                        {columns[0].render(record)}
-                      </h2>
-                    </div>
-                    <dl className="grid min-w-0 grid-cols-2 gap-x-4 gap-y-3">
-                      {columns.slice(1).map((column) => (
-                        <div
-                          key={column.key}
-                          className={`min-w-0 ${column.wide ? "col-span-2" : ""}`}
-                        >
-                          <dt className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-slate-500">
-                            {column.label}
-                          </dt>
-                          <dd className="break-words text-sm leading-relaxed text-slate-700 [overflow-wrap:anywhere]">
-                            {column.render(record)}
-                          </dd>
-                        </div>
-                      ))}
-                    </dl>
-                  </li>
-                ))}
-              </ul>
-              <div className="hidden overflow-x-auto lg:block">
-                <table className="admin-table w-full text-left text-sm">
-                  <caption className="sr-only">{title}</caption>
-                  <thead className="border-b border-slate-200 bg-slate-50 text-xs text-slate-500">
-                    <tr>
-                      {columns.map((column) => (
-                        <th
-                          scope="col"
-                          key={column.key}
-                          className={`px-4 py-3 font-semibold ${column.align === "right" ? "text-right" : ""}`}
-                        >
-                          {column.label}
-                        </th>
-                      ))}
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-100">
-                    {data.map((record) => (
-                      <tr
-                        key={record.id}
-                        className="transition-colors hover:bg-slate-50 focus-within:bg-slate-50"
-                      >
-                        {columns.map((column) => (
-                          <td
-                            key={column.key}
-                            className={`max-w-xs break-words px-4 py-3 align-middle text-slate-700 [overflow-wrap:anywhere] ${column.align === "right" ? "text-right" : ""}`}
-                          >
-                            {column.render(record)}
-                          </td>
-                        ))}
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </>
+            <AdminEntries records={data} entry={entry} groupOf={groupOf} />
           )}
         </div>
         {!firstLoad && !error && list.total > 0 && (
@@ -595,24 +514,5 @@ export default function AdminRecords({
       </section>
       {children}
     </WorkspacePage>
-  );
-}
-
-export function AdminFilter({ label, value, onChange, children }) {
-  const id = useId();
-  return (
-    <label className="block min-w-0 sm:w-44">
-      <span id={id} className="sr-only">
-        {label}
-      </span>
-      <select
-        aria-labelledby={id}
-        value={value}
-        onChange={onChange}
-        className="h-11 w-full rounded-lg border border-slate-300 bg-white px-3 text-base focus:border-blue-600 sm:text-sm"
-      >
-        {children}
-      </select>
-    </label>
   );
 }

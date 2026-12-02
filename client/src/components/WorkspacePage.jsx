@@ -6,9 +6,11 @@ export default function WorkspacePage({ title, description, action, children }) 
           <h1 className="break-words text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
             {title}
           </h1>
-          <p className="mt-1.5 max-w-2xl text-sm leading-relaxed text-slate-600">
-            {description}
-          </p>
+          {description && (
+            <p className="mt-1.5 max-w-2xl text-sm leading-relaxed text-slate-600">
+              {description}
+            </p>
+          )}
         </div>
         {action}
       </header>

@@ -1,70 +1,62 @@
-import { useState, useEffect } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import {
-  BarChart3,
-  CalendarDays,
-  CheckCircle2,
-  Clock3,
-  Package,
-  Users,
-} from "lucide-react";
 import { getReports, getStats } from "../../api/admin";
-import WorkspacePage, { WorkspaceEmpty } from "../../components/WorkspacePage";
-import { adminActionClass } from "../../components/AdminRecords";
+import { AdminHeadline } from "../../components/AdminRecords";
+import WorkspacePage from "../../components/WorkspacePage";
 
 const METRICS = [
-  ["totalRentals", "Total rentals", CalendarDays],
-  ["activeRentals", "Active rentals", CheckCircle2],
-  ["pendingRentals", "Pending requests", Clock3],
-  ["totalProducts", "Total listings", Package],
-  ["totalUsers", "Total users", Users],
+  ["totalRentals", "Total rentals"],
+  ["activeRentals", "Active rentals"],
+  ["pendingRentals", "Pending requests"],
+  ["totalProducts", "Live listings"],
+  ["totalUsers", "Total users"],
 ];
 const formatNumber = new Intl.NumberFormat("en-PH").format;
 
-function RentalBreakdown({ title, description, rows, empty, action, showShare }) {
+function headline(stats) {
+  if (stats?.totalRentals == null) return {};
+  const rentals = Number(stats.totalRentals);
+  const pending = Number(stats.pendingRentals);
+  if (!rentals) return { lead: "No rentals", accent: "to report yet." };
+  return {
+    lead: `${formatNumber(rentals)} ${rentals === 1 ? "rental" : "rentals"},`,
+    accent: pending ? `${formatNumber(pending)} still waiting.` : "none waiting.",
+  };
+}
+
+function RentalBreakdown({ title, rows, empty, action, showShare }) {
   const maxCount = Math.max(1, ...rows.map(({ count }) => count));
   const total = rows.reduce((sum, { count }) => sum + count, 0);
 
   return (
-    <section className="workspace-surface min-w-0">
-      <header className="border-b border-slate-200 px-4 py-4 sm:px-5">
-        <h2 className="font-semibold text-slate-900">{title}</h2>
-        <p className="mt-1 text-sm text-slate-600">{description}</p>
-      </header>
+    <section className="min-w-0">
+      <h2 className="daybook-heading">{title}</h2>
       {rows.length === 0 ? (
-        <WorkspaceEmpty icon={BarChart3} title="No rental activity yet">
+        <div className="py-6 text-slate-600">
           <p>{empty}</p>
-          {action && <div className="mt-4">{action}</div>}
-        </WorkspaceEmpty>
+          {action}
+        </div>
       ) : (
-        <ol className="space-y-4 px-4 py-5 sm:px-5">
+        <ol>
           {rows.map(({ label, count }, index) => (
-            <li key={`${label}-${index}`} className="flex min-w-0 items-center gap-3">
-              <span
-                aria-hidden="true"
-                className={`grid h-7 w-7 shrink-0 place-items-center rounded-full text-xs font-bold ${index === 0 ? "bg-amber-100 text-amber-800" : "bg-slate-100 text-slate-600"}`}
-              >
-                {index + 1}
-              </span>
-              <div className="min-w-0 flex-1">
-              <div className="mb-1.5 flex items-baseline justify-between gap-4 text-sm">
-                <span className="font-medium text-slate-800 [overflow-wrap:anywhere]">
+            <li
+              key={`${label}-${index}`}
+              className="border-b border-[#e6e0d5] py-4"
+            >
+              <div className="mb-2 flex items-baseline justify-between gap-4">
+                <span className="font-semibold text-[#14263f] [overflow-wrap:anywhere]">
                   {label}
                 </span>
-                <span className="shrink-0 font-semibold tabular-nums text-slate-900">
-                  {formatNumber(count)}{" "}
-                  <span className="font-normal text-slate-600">
-                    {count === 1 ? "rental" : "rentals"}
-                    {showShare && ` · ${Math.round((count / total) * 100)}%`}
-                  </span>
+                <span className="shrink-0 text-sm tabular-nums text-slate-600">
+                  {formatNumber(count)} {count === 1 ? "rental" : "rentals"}
+                  {showShare && `, ${Math.round((count / total) * 100)}%`}
                 </span>
               </div>
-              <div aria-hidden="true" className="h-2 rounded-full bg-slate-100">
+              <div aria-hidden="true" className="h-2 rounded-full bg-[#eee8dc]">
                 <div
-                  className="admin-bar h-full rounded-full bg-[#233f74]"
+                  className="admin-bar h-full rounded-full bg-[#14263f]"
                   style={{ width: `${(count / maxCount) * 100}%` }}
                 />
-              </div>
               </div>
             </li>
           ))}
@@ -118,71 +110,49 @@ export default function Reports() {
 
   return (
     <WorkspacePage
-      title="Reports & analytics"
-      description="Track marketplace totals and see which listings and categories are rented most."
+      title={<AdminHeadline page="Reports" {...headline(stats)} />}
     >
       {failed ? (
-        <section role="alert" className="workspace-surface">
-          <WorkspaceEmpty icon={BarChart3} title="Couldn’t load reports">
-            <p>Check your connection and try again.</p>
-            <button
-              className={`${adminActionClass} mt-4`}
-              onClick={() => setAttempt((value) => value + 1)}
-            >
-              Try again
-            </button>
-          </WorkspaceEmpty>
-        </section>
+        <div role="alert" className="daybook-empty">
+          <h2>Couldn’t load reports</h2>
+          <p>Check your connection and try again.</p>
+          <button
+            type="button"
+            className="daybook-link"
+            onClick={() => setAttempt((value) => value + 1)}
+          >
+            Try again
+          </button>
+        </div>
       ) : (
         <>
-          <dl
-            aria-busy={loading}
-            className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5"
-          >
-            {METRICS.map(([key, label, Icon]) => (
-              <div
-                className="workspace-surface grid min-w-0 gap-2 p-3 sm:p-4"
-                key={key}
-              >
-                <dt className="flex items-center gap-2 text-xs font-semibold text-slate-600">
-                  <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-slate-100 text-[#233f74]">
-                    <Icon size={16} aria-hidden="true" />
-                  </span>
-                  {label}
-                </dt>
-                <dd className="text-2xl font-bold tabular-nums text-slate-900">
-                  {loading ? (
-                    <span className="block h-8 w-12 rounded bg-slate-200 motion-safe:animate-pulse">
-                      <span className="sr-only">Loading</span>
-                    </span>
-                  ) : (
-                    formatNumber(stats?.[key] ?? 0)
-                  )}
-                </dd>
+          <dl aria-busy={loading} className="daybook-figures">
+            {METRICS.map(([key, label]) => (
+              <div key={key}>
+                <dt>{label}</dt>
+                <dd>{loading ? "—" : formatNumber(stats?.[key] ?? 0)}</dd>
               </div>
             ))}
           </dl>
           {!loading && (
-            <div className="grid min-w-0 gap-4 lg:grid-cols-2">
+            <div className="daybook-columns">
               <RentalBreakdown
-                title="Top listings by rentals"
-                description="Up to five listings ranked by booking count."
+                title="Most rented listings"
                 rows={topProducts}
                 empty="Listings will appear here once they receive bookings."
                 action={
-                  <Link to="/admin/products" className={adminActionClass}>
+                  <Link to="/admin/products" className="daybook-link">
                     View listings
                   </Link>
                 }
               />
               <RentalBreakdown
                 title="Rentals by category"
-                description="Booking counts grouped by listing category."
                 rows={byCategory}
                 showShare
                 empty="Category counts will appear once bookings are recorded."
                 action={
-                  <Link to="/admin/rentals" className={adminActionClass}>
+                  <Link to="/admin/rentals" className="daybook-link">
                     View rentals
                   </Link>
                 }

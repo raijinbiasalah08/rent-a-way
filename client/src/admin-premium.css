@@ -1,182 +1,515 @@
-/* Admin workspace finish. Everything is scoped to .admin-shell so the renter
-   and supplier workspaces keep the base ledger styles. */
+/* Admin workspace: the "Daybook" design. Everything is scoped to the admin
+   shell, so renter and supplier workspaces keep the base ledger styles. */
 .admin-shell {
+  --day-ink: #14263f;
+  --day-mute: #56637a;
+  --day-line: #e6e0d5;
+  --day-sheet: #fffdf9;
+  --day-paper: #f8f5ef;
+  --day-gold: #f8d785;
+  --day-accent: #94640f;
   --admin-ease: cubic-bezier(0.22, 1, 0.36, 1);
-  --admin-line: rgb(20 38 63 / 9%);
-  --admin-shadow:
-    0 1px 2px rgb(20 38 63 / 4%), 0 10px 28px -18px rgb(20 38 63 / 22%);
-  --admin-shadow-lift:
-    0 2px 4px rgb(20 38 63 / 5%), 0 18px 36px -18px rgb(20 38 63 / 32%);
 }
-
-.admin-shell :is(.ledger-workspace, .ledger-header, .ledger-nav) {
-  --ledger-paper: #f8f5ef;
-  --ledger-panel: #ffffff;
-  --ledger-rule: #e8e1d6;
-}
-
-/* Navigation: one pill glides between sections. */
-.admin-shell .ledger-nav {
-  border-bottom-color: var(--admin-line);
-  background: rgb(248 245 239 / 88%);
-  backdrop-filter: blur(14px) saturate(140%);
-}
-.admin-shell .ledger-nav-links {
-  position: relative;
-  padding-block: 7px;
-}
-.admin-shell .ledger-nav-link {
-  z-index: 1;
-  min-height: 44px;
-  padding-block: 0;
-  border: 0;
-  border-radius: 12px;
-}
-.admin-shell .ledger-nav-link::after {
-  content: none;
-}
-.admin-shell .ledger-nav-link:hover {
-  background: rgb(20 38 63 / 5%);
-}
-.admin-shell .ledger-nav-link[aria-current="page"] {
-  background: transparent;
-}
-.admin-shell .ledger-nav-link[aria-current="page"] svg {
-  color: #a56a0c;
-}
-.ledger-nav-glider {
-  position: absolute;
-  top: 0;
-  left: 0;
-  border-radius: 12px;
-  background: #fff;
-  box-shadow:
-    0 0 0 1px var(--admin-line),
-    0 4px 12px -6px rgb(20 38 63 / 28%);
-  pointer-events: none;
-}
-.ledger-nav-glider[data-ready="true"] {
-  transition: transform 360ms var(--admin-ease);
-}
-
-/* Surfaces */
-.admin-shell .workspace-surface {
-  border-color: var(--admin-line);
-  border-radius: 18px;
-  box-shadow: var(--admin-shadow);
+.admin-shell .ledger-workspace {
+  --ledger-ink: var(--day-ink);
+  --ledger-paper: var(--day-sheet);
+  --ledger-panel: var(--day-sheet);
+  --ledger-rule: var(--day-line);
 }
 .admin-shell .ledger-content {
-  gap: clamp(16px, 2vw, 24px);
-}
-.admin-shell .ledger-workspace h1 {
-  letter-spacing: -0.035em;
+  width: min(100%, 1120px);
+  gap: clamp(20px, 2.6vw, 30px);
+  padding-block: clamp(20px, 3vw, 40px) 64px;
 }
 
-.admin-hero {
-  position: relative;
-  overflow: hidden;
-  border-radius: 18px;
-  background:
-    radial-gradient(
-      circle at 100% 0%,
-      rgb(248 215 133 / 20%),
-      transparent 46%
-    ),
-    linear-gradient(150deg, #1c3556, #14263f 62%);
-  box-shadow: var(--admin-shadow-lift);
-  color: #fff;
+/* Top bar: section switcher on phones, notifications and account everywhere. */
+.admin-shell .ledger-header {
+  border-bottom: 1px solid var(--day-line);
+  background: var(--day-paper);
+  color: var(--day-ink);
 }
-.admin-hero-action {
+.admin-shell .ledger-header-inner {
+  width: 100%;
+  padding-inline: clamp(12px, 3vw, 32px);
+}
+.admin-shell .ledger-account-tools > :is(a, div) > button:not([aria-label="Account menu"]),
+.admin-shell .ledger-account-tools > a {
+  color: var(--day-ink);
+}
+.admin-shell .ledger-account-tools > :is(a, div > button) {
+  display: inline-grid;
+  min-width: 44px;
+  min-height: 44px;
+  place-items: center;
+  border-radius: 12px;
+}
+.admin-shell .ledger-account-tools > a:hover,
+.admin-shell .ledger-account-tools > div > button:hover {
+  background: #efe8da;
+}
+.admin-shell .ledger-account-tools button[aria-label="Account menu"] {
+  border-color: var(--day-line);
+  background: #fff;
+}
+.admin-shell .ledger-account-tools button[aria-label="Account menu"] > span {
+  color: var(--day-ink);
+}
+@media (min-width: 640px) {
+  .admin-shell .ledger-account-tools button[aria-label="Account menu"] {
+    display: flex;
+  }
+}
+
+.admin-rail,
+.admin-switcher {
+  display: none;
+}
+@media (min-width: 768px) {
+  .admin-shell {
+    padding-left: 96px;
+  }
+  .admin-rail {
+    position: fixed;
+    z-index: 51;
+    inset-block: 0;
+    left: 0;
+    display: flex;
+    width: 96px;
+    flex-direction: column;
+    gap: 2px;
+    overflow-y: auto;
+    border-right: 1px solid var(--day-line);
+    background: var(--day-paper);
+    padding: 8px;
+    scrollbar-width: none;
+  }
+  .admin-rail-logo {
+    margin: 0 auto 8px;
+    border-radius: 50%;
+  }
+  .admin-rail-link {
+    position: relative;
+    display: grid;
+    justify-items: center;
+    gap: 4px;
+    border-radius: 12px;
+    padding: 9px 2px;
+    color: var(--day-mute);
+    font-size: 12px;
+    font-weight: 600;
+  }
+  .admin-rail-link:hover {
+    color: var(--day-ink);
+  }
+  .admin-rail-link:not([aria-current="page"]):hover {
+    background: #efe8da;
+  }
+  .admin-rail-link[aria-current="page"] {
+    color: var(--day-ink);
+  }
+  .admin-rail-glider {
+    position: absolute;
+    top: 0;
+    left: 0;
+    border-radius: 12px;
+    background: var(--day-gold);
+    pointer-events: none;
+  }
+}
+@media (max-width: 767px) {
+  .admin-switcher {
+    display: block;
+    min-width: 0;
+  }
+  .admin-switcher > button {
+    display: flex;
+    min-height: 48px;
+    align-items: center;
+    gap: 10px;
+    border-radius: 12px;
+    color: var(--day-ink);
+    font-size: 17px;
+    font-weight: 700;
+  }
+  .admin-sections {
+    position: absolute;
+    top: 100%;
+    right: 0;
+    left: 0;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    max-height: calc(100dvh - 60px);
+    overflow-y: auto;
+    border-bottom: 1px solid var(--day-line);
+    background: var(--day-paper);
+    padding: 8px 12px 16px;
+    box-shadow: 0 24px 40px -24px rgb(20 38 63 / 45%);
+  }
+  .admin-sections a {
+    display: flex;
+    min-height: 48px;
+    align-items: center;
+    gap: 10px;
+    border-radius: 12px;
+    background: #fff;
+    padding: 0 14px;
+    color: var(--day-ink);
+    font-size: 15px;
+    font-weight: 600;
+  }
+  .admin-sections a[aria-current="page"] {
+    background: var(--day-gold);
+  }
+}
+
+/* Each page opens with one sentence. */
+.admin-shell .ledger-workspace h1 {
+  max-width: 22ch;
+  color: var(--day-ink);
+  font-size: clamp(1.875rem, 4vw, 2.75rem);
+  font-weight: 750;
+  letter-spacing: -0.045em;
+  line-height: 1.1;
+  text-wrap: balance;
+}
+.admin-shell .ledger-workspace h1 em {
+  display: inline-block;
+  color: var(--day-accent);
+  font-style: normal;
+}
+
+/* Filters read as words. They wrap, so none are cut off. */
+.daybook-words {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 22px;
+}
+.daybook-words button {
+  min-height: 44px;
+  border-bottom: 3px solid transparent;
+  color: var(--day-mute);
+  font-size: 16px;
+  font-weight: 600;
+}
+.daybook-words button::first-letter {
+  text-transform: uppercase;
+}
+.daybook-words button:hover {
+  color: var(--day-ink);
+}
+.daybook-words button[aria-pressed="true"] {
+  border-color: var(--day-gold);
+  color: var(--day-ink);
+}
+.daybook-search {
+  position: relative;
+}
+.daybook-search input {
+  width: 100%;
+  height: 48px;
+  border: 1px solid #cfc7b8;
+  border-radius: 12px;
+  background: #fff;
+  padding: 0 48px 0 42px;
+  font-size: 16px;
+}
+.daybook-search input::placeholder {
+  color: #667085;
+}
+.daybook-search input::-webkit-search-cancel-button {
+  appearance: none;
+}
+.daybook-search > svg {
+  position: absolute;
+  top: 16px;
+  left: 14px;
+  color: var(--day-mute);
+}
+.daybook-search button {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  display: grid;
+  width: 44px;
+  height: 44px;
+  place-items: center;
+}
+
+/* Records, grouped by month. */
+.daybook-month,
+.daybook-heading {
+  border-bottom: 2px solid var(--day-ink);
+  padding-bottom: 8px;
+}
+.daybook-month {
+  color: #8a5a0b;
+  font-size: 14px;
+  font-weight: 700;
+}
+.daybook-group + .daybook-group {
+  margin-top: 32px;
+}
+.daybook-heading {
+  color: var(--day-ink);
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+}
+.daybook-entry {
+  display: grid;
+  grid-template-columns: 42px minmax(0, 1.6fr) minmax(0, 1.2fr) 7.5rem minmax(7rem, auto);
+  gap: 6px 18px;
+  align-items: center;
+  border-bottom: 1px solid var(--day-line);
+  padding: 15px 0;
+}
+.daybook-entry h3 {
+  overflow-wrap: anywhere;
+  color: var(--day-ink);
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  line-height: 1.35;
+}
+.daybook-entry h3 a:hover {
+  color: var(--day-accent);
+}
+.daybook-sub,
+.daybook-meta {
+  overflow-wrap: anywhere;
+  color: var(--day-mute);
+  font-size: 14px;
+  line-height: 1.5;
+}
+.daybook-meta strong {
+  color: var(--day-ink);
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+.daybook-media {
+  width: 42px;
+  height: 42px;
+  border-radius: 10px;
+  background: #ece6da;
+  object-fit: cover;
+}
+.daybook-state {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 14px;
+  font-weight: 650;
+  text-transform: capitalize;
+}
+.daybook-state::before {
+  width: 8px;
+  height: 8px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: currentcolor;
+  content: "";
+}
+.daybook-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px;
+}
+.daybook-link {
   display: inline-flex;
   min-height: 44px;
   align-items: center;
-  gap: 0.5rem;
+  gap: 6px;
+  padding-inline: 6px;
+  color: var(--day-ink);
+  font-size: 15px;
+  font-weight: 650;
+  text-decoration: underline;
+  text-decoration-color: #c9a24c;
+  text-underline-offset: 5px;
+}
+.daybook-link:hover {
+  color: var(--day-accent);
+}
+.daybook-primary {
+  display: inline-flex;
+  min-height: 48px;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
   border-radius: 12px;
-  background: #f8d785;
-  padding: 0.5rem 1rem;
-  color: #14263f;
-  font-size: 0.875rem;
+  background: var(--day-ink);
+  padding: 0 18px;
+  color: #fff;
+  font-weight: 650;
+  white-space: nowrap;
+}
+.daybook-primary:hover {
+  background: #233f74;
+}
+.daybook-empty {
+  border-block: 1px solid var(--day-line);
+  padding: 40px 0;
+  color: var(--day-mute);
+}
+.daybook-empty h2 {
+  color: var(--day-ink);
+  font-size: 18px;
   font-weight: 700;
 }
-.admin-hero-action:hover {
-  background: #fbe3a6;
-}
-.admin-shell .admin-hero :is(a, button):focus-visible {
-  outline-color: #fff;
-}
-
-.admin-shell .admin-tile {
-  transition:
-    translate 240ms var(--admin-ease),
-    box-shadow 240ms var(--admin-ease);
-}
-
-/* Controls */
-.admin-shell .ledger-workspace :is(.btn-primary, .workspace-primary) {
-  border-radius: 12px;
-  background: #14263f;
-}
-.admin-shell .ledger-workspace :is(.btn-primary, .workspace-primary):hover {
-  background: #233f74;
-}
-.admin-shell .workspace-secondary {
-  border-color: var(--admin-line);
-  border-radius: 12px;
-}
-.admin-shell
-  .ledger-workspace
-  :is(input:not([type="checkbox"], [type="radio"], [type="file"]), select, textarea) {
-  border-radius: 12px;
-}
-.admin-shell dialog {
-  border-radius: 22px;
-}
-.admin-shell dialog::backdrop {
-  backdrop-filter: blur(3px);
+@media (max-width: 899px) {
+  .daybook-entry {
+    grid-template-columns: 42px minmax(0, 1fr) auto;
+    gap: 4px 14px;
+    align-items: start;
+  }
+  .daybook-entry > .daybook-state {
+    grid-column: 3;
+    grid-row: 1;
+    padding-top: 3px;
+    justify-self: end;
+  }
+  .daybook-entry > .daybook-meta {
+    grid-column: 2;
+    grid-row: 2;
+  }
+  .daybook-entry > .daybook-actions {
+    grid-column: 3;
+    grid-row: 2;
+    align-self: end;
+    flex-wrap: nowrap;
+    align-items: center;
+  }
+  /* A subscription request needs its own line. */
+  .daybook-entry > .daybook-actions:has(> .daybook-request) {
+    grid-column: 2 / -1;
+    grid-row: 3;
+  }
 }
 
-.admin-shell .workspace-form button.bg-\[\#1e3a8a\] {
+/* Figures and bars */
+.daybook-figures {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  border-top: 2px solid var(--day-ink);
+}
+.daybook-figures > * {
+  display: flex;
+  flex-direction: column-reverse;
+  justify-content: flex-end;
+  border-bottom: 1px solid var(--day-line);
+  padding: 16px 0;
+}
+.daybook-figures > a:hover {
+  background: #faf4e6;
+}
+.daybook-figures :is(dt, .label) {
+  color: var(--day-mute);
+  font-size: 14px;
+  font-weight: 550;
+}
+.daybook-figures :is(dd, .value) {
+  color: var(--day-ink);
+  font-size: 32px;
+  font-weight: 750;
+  letter-spacing: -0.04em;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+.daybook-columns {
+  display: grid;
+  gap: 32px;
+}
+@media (min-width: 900px) {
+  .daybook-columns {
+    grid-template-columns: 1fr 1fr;
+    gap: 40px;
+  }
+}
+
+/* Settings rows */
+.daybook-row {
+  display: grid;
+  grid-template-columns: 180px minmax(0, 1fr) auto;
+  gap: 4px 18px;
+  align-items: center;
+  border-bottom: 1px solid var(--day-line);
+  padding: 14px 0;
+}
+.daybook-row > h2 {
+  color: var(--day-mute);
+  font-size: 15px;
+  font-weight: 550;
+}
+.daybook-row > p {
+  overflow-wrap: anywhere;
+  color: var(--day-ink);
+  font-size: 17px;
+  font-weight: 650;
+}
+.daybook-row > .daybook-editor {
+  grid-column: 2 / -1;
+}
+.daybook-editor {
+  display: grid;
+  gap: 14px;
+}
+.daybook-editor > label {
+  display: grid;
+  max-width: 28rem;
+  gap: 6px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.daybook-editor > label input {
+  min-height: 48px;
+  border: 1px solid #cfc7b8;
   border-radius: 12px;
-  background: #14263f;
+  background: #fff;
+  padding: 0 14px;
+  font-size: 16px;
+  font-weight: 400;
 }
-.admin-shell .workspace-form button.bg-\[\#1e3a8a\]:hover {
-  background: #233f74;
-}
-/* An odd last stat card fills its row on phones. */
 @media (max-width: 639px) {
-  .admin-shell dl.grid-cols-2 > .workspace-surface:last-child:nth-child(odd) {
+  .daybook-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .daybook-row > h2 {
+    grid-column: 1 / -1;
+  }
+  .daybook-row > .daybook-editor {
     grid-column: 1 / -1;
   }
 }
 
-/* Records */
-.admin-shell .ledger-workspace thead tr {
-  background: #fbf9f5;
-  color: #526077;
+/* Shared Messages page and dialogs */
+.admin-shell .workspace-surface {
+  border-width: 2px 0 1px;
+  border-color: var(--day-ink) transparent var(--day-line);
+  border-radius: 0;
+  background: transparent;
 }
-.admin-shell .ledger-workspace tbody tr:hover {
-  background: #fdfaf3;
+.admin-shell .workspace-surface .bg-blue-50 {
+  background: #fdf3d9;
 }
-/* Small grey labels from shared pages need 4.5:1 on white. */
 .admin-shell .ledger-workspace :is(p, span, div).text-gray-400 {
   color: #64748b;
 }
-
-/* Settings: profile beside password instead of an empty right half. */
-@media (min-width: 1180px) {
-  .admin-shell .ledger-content:has(> .workspace-form) {
-    grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr);
-    align-items: start;
-  }
-  .admin-shell .ledger-content:has(> .workspace-form) > header {
-    grid-column: 1 / -1;
-  }
-  .admin-shell .workspace-form {
-    width: 100%;
-  }
+.admin-shell dialog {
+  border-radius: 20px;
+}
+.admin-shell dialog .btn-primary {
+  background: var(--day-ink);
+}
+.admin-shell dialog .btn-primary:hover {
+  background: #233f74;
 }
 
 @media (prefers-reduced-motion: no-preference) {
+  .admin-rail-glider[data-ready="true"] {
+    transition: transform 380ms var(--admin-ease);
+  }
   .admin-shell .ledger-content > :not(dialog, .fixed) {
     animation: admin-rise 420ms var(--admin-ease) backwards;
   }
@@ -192,17 +525,6 @@
   }
   .admin-records-body {
     transition: opacity 180ms ease-out;
-  }
-  @media (hover: hover) and (pointer: fine) {
-    .admin-shell .admin-tile:hover {
-      translate: 0 -2px;
-      box-shadow: var(--admin-shadow-lift);
-    }
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .ledger-nav-glider[data-ready="true"] {
-    transition: none;
   }
 }
 @keyframes admin-rise {

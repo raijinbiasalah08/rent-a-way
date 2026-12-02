@@ -1,24 +1,23 @@
 import { useRef, useState } from "react";
 import { updateComplaint } from "../../api/admin";
 import toast from "react-hot-toast";
-import { Flag, CircleDot, Search as SearchIcon, CheckCircle2 } from "lucide-react";
 import usePagedList from "../../hooks/usePagedList";
 import useAdminSummary from "../../hooks/useAdminSummary";
 import AdminDialog from "../../components/AdminDialog";
 import AdminRecords, {
   AdminAvatar,
-  AdminBadge,
   AdminChips,
-  AdminStats,
+  AdminHeadline,
+  AdminState,
   adminActionClass,
   adminDate,
 } from "../../components/AdminRecords";
 
-const STATUS_STYLES = {
-  open: "bg-red-100 text-red-700",
-  investigating: "bg-yellow-100 text-yellow-700",
-  resolved: "bg-green-100 text-green-700",
-  dismissed: "bg-gray-100 text-gray-500",
+const STATUS_TONES = {
+  open: "red",
+  investigating: "amber",
+  resolved: "green",
+  dismissed: "grey",
 };
 
 export default function Complaints() {
@@ -53,79 +52,52 @@ export default function Complaints() {
     }
   };
 
-  const statuses = Object.keys(STATUS_STYLES);
-  const columns = [
-    {
-      key: "subject",
-      label: "Complaint",
-      render: (complaint) => (
-        <span className="block min-w-0">
-          <span className="block font-semibold text-slate-900">
-            {complaint.subject}
-          </span>
-          <span className="mt-0.5 line-clamp-1 text-xs font-normal text-slate-500">
-            {complaint.details || "No details provided."}
-          </span>
-        </span>
-      ),
-    },
-    {
-      key: "reporter",
-      label: "Reporter",
-      render: (c) => (
-        <span className="flex items-center gap-2">
-          <AdminAvatar name={c.reporter_name} />
-          {c.reporter_name || "—"}
-        </span>
-      ),
-    },
-    {
-      key: "date",
-      label: "Reported",
-      render: (c) => (
-        <span className="whitespace-nowrap">{adminDate(c.created_at)}</span>
-      ),
-    },
-    {
-      key: "status",
-      label: "Status",
-      render: (c) => (
-        <AdminBadge className={STATUS_STYLES[c.status]}>{c.status}</AdminBadge>
-      ),
-    },
-    {
-      key: "actions",
-      label: "Actions",
-      align: "right",
-      wide: true,
-      render: (c) => (
-        <button className={adminActionClass} onClick={() => setSelected(c)}>
-          Review
-        </button>
-      ),
-    },
-  ];
+  const statuses = Object.keys(STATUS_TONES);
+  const entry = (c) => ({
+    media: <AdminAvatar name={c.reporter_name} />,
+    title: c.subject,
+    sub: `Reported by ${c.reporter_name || "unknown"}, ${adminDate(c.created_at)}`,
+    meta: (
+      <span className="line-clamp-2">{c.details || "No details provided."}</span>
+    ),
+    state: (
+      <AdminState tone={STATUS_TONES[c.status]}>{c.status}</AdminState>
+    ),
+    actions: (
+      <button
+        type="button"
+        className="daybook-link"
+        onClick={() => setSelected(c)}
+      >
+        Review<span className="sr-only"> {c.subject}</span>
+      </button>
+    ),
+  });
+  const open = counts?.open || 0;
+  const investigating = counts?.investigating || 0;
+  const headline =
+    counts?.total == null
+      ? {}
+      : !counts.total
+        ? { lead: "No complaints", accent: "yet." }
+        : open
+          ? {
+              lead: `${open} ${open === 1 ? "complaint" : "complaints"}`,
+              accent: open === 1 ? "needs you." : "need you.",
+            }
+          : investigating
+            ? { lead: `${investigating} under`, accent: "investigation." }
+            : { lead: "Every complaint", accent: "is closed." };
 
   return (
     <AdminRecords
-      title="Complaints"
-      description="Review reported issues and track how each case is handled."
+      title={<AdminHeadline page="Complaints" {...headline} />}
       noun="complaints"
       list={list}
-      columns={columns}
+      entry={entry}
       filtered={Boolean(filter)}
       onReset={() => setFilter("")}
       emptyDescription="New reports from renters and suppliers will appear here."
-      stats={
-        <AdminStats
-          items={[
-            { label: "All complaints", value: counts?.total, icon: Flag },
-            { label: "Open", value: count("open"), icon: CircleDot, tone: "text-red-600" },
-            { label: "Investigating", value: count("investigating"), icon: SearchIcon, tone: "text-amber-600" },
-            { label: "Resolved", value: count("resolved"), icon: CheckCircle2, tone: "text-emerald-600" },
-          ]}
-        />
-      }
       filters={
         <AdminChips
           label="Complaint status"
@@ -149,9 +121,9 @@ export default function Complaints() {
           onClose={() => setSelected(null)}
         >
           <div className="flex flex-wrap items-center gap-2 text-sm text-slate-600">
-            <AdminBadge className={STATUS_STYLES[selected.status]}>
+            <AdminState tone={STATUS_TONES[selected.status]}>
               {selected.status}
-            </AdminBadge>
+            </AdminState>
             <span>
               Reported by {selected.reporter_name} ·{" "}
               {adminDate(selected.created_at)}

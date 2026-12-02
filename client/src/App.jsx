@@ -10,6 +10,7 @@ import {
 import RouteMotion from "./components/RouteMotion";
 import Navbar from "./components/Navbar";
 import WorkspaceNavigation from "./components/WorkspaceNavigation";
+import { AdminRail } from "./components/AdminNavigation";
 import "./workspace-ledger.css";
 import "./admin-premium.css";
 import "./public-premium.css";
@@ -55,6 +56,7 @@ const AdminRentals = lazy(() => import("./pages/admin/Rentals"));
 const AdminComplaints = lazy(() => import("./pages/admin/Complaints"));
 const AdminReports = lazy(() => import("./pages/admin/Reports"));
 const AdminWallet = lazy(() => import("./pages/admin/Wallet"));
+const AdminSettings = lazy(() => import("./pages/admin/Settings"));
 
 const ResetPassword = lazy(() => import("./pages/public/ResetPassword"));
 const Help = lazy(() => import("./pages/public/Help"));
@@ -113,7 +115,11 @@ function App() {
       (workspace === "renter" && user.role === "customer"))
       ? user.role
       : null;
-  const showMobileNav = !loading && shouldShowMobileBottomNav(pathname);
+  // The admin workspace has its own section menu in the header on phones.
+  const showMobileNav =
+    !loading &&
+    workspaceRole !== "admin" &&
+    shouldShowMobileBottomNav(pathname);
 
   return (
     <div
@@ -125,9 +131,12 @@ function App() {
       >
         Skip to content
       </a>
+      {workspaceRole === "admin" && <AdminRail />}
       <div className={workspaceRole ? "sticky top-0 z-50" : "contents"}>
         <Navbar workspaceRole={workspaceRole} />
-        {workspaceRole && <WorkspaceNavigation role={workspaceRole} />}
+        {workspaceRole && workspaceRole !== "admin" && (
+          <WorkspaceNavigation role={workspaceRole} />
+        )}
       </div>
       <main
         ref={content}
@@ -290,7 +299,7 @@ function App() {
                       <Route path="complaints" element={<AdminComplaints />} />
                       <Route path="reports" element={<AdminReports />} />
                       <Route path="wallet" element={<AdminWallet />} />
-                      <Route path="settings" element={<CustomerProfile />} />
+                      <Route path="settings" element={<AdminSettings />} />
                       <Route path="*" element={<NotFound />} />
                     </Routes>
                   </ProtectedRoute>
