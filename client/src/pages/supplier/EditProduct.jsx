@@ -179,9 +179,7 @@ export default function EditProduct() {
 
       // 2. Upload new images
       for (const file of newImages) {
-        const fd = new FormData();
-        fd.append("image", file);
-        await uploadProductImage(id, fd);
+        await uploadProductImage(id, file);
       }
 
       setSuccess(true);

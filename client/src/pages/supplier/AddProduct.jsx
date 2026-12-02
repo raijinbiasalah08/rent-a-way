@@ -137,10 +137,8 @@ export default function AddProduct() {
 
       // 2. Upload images one by one
       for (const file of images) {
-        const fd = new FormData();
-        fd.append("image", file);
         try {
-          await uploadProductImage(productId, fd);
+          await uploadProductImage(productId, file);
         } catch {
           navigate(`/supplier/products/${productId}/edit`, { replace: true });
           toast.error(
