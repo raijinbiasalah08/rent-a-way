@@ -346,6 +346,12 @@
   box-shadow: var(--studio-shadow-lg);
 }
 
+.ledger-workspace :is(.studio-status-banner, .studio-card--hero) :is(h1, h2, h3),
+.ledger-dashboard :is(.studio-status-banner, .studio-card--hero) :is(h1, h2, h3),
+:is(.studio-status-banner, .studio-card--hero) :is(h1, h2, h3) {
+  color: #ffffff;
+}
+
 /* 4-card KPI strip: 4 cols desktop, compact 2x2 grid on phones */
 .studio-kpi-strip {
   display: grid;
