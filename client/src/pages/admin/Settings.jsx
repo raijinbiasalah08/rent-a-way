@@ -1,4 +1,5 @@
 import { useRef, useState } from "react";
+import { Camera, Lock, ShieldCheck } from "lucide-react";
 import toast from "react-hot-toast";
 import { updatePassword, updateProfile, uploadAvatar } from "../../api/auth";
 import { AdminHeadline } from "../../components/AdminRecords";
@@ -20,7 +21,7 @@ function profileOf(user) {
   };
 }
 
-function Row({ label, value, editing, onEdit, children }) {
+function Row({ label, value, editing, onEdit, actionLabel = "Change", children }) {
   return (
     <section className="daybook-row">
       <h2>{label}</h2>
@@ -31,7 +32,8 @@ function Row({ label, value, editing, onEdit, children }) {
           <p>{value}</p>
           {onEdit && (
             <button type="button" className="daybook-link" onClick={onEdit}>
-              Change<span className="sr-only"> {label.toLowerCase()}</span>
+              {actionLabel}
+              <span className="sr-only"> {label.toLowerCase()}</span>
             </button>
           )}
         </>
@@ -55,7 +57,7 @@ function Editor({ onSubmit, onCancel, saving, submitLabel = "Save", children }) 
         </button>
         <button
           type="button"
-          className="daybook-link px-3"
+          className="daybook-link"
           disabled={saving}
           onClick={onCancel}
         >
@@ -68,7 +70,6 @@ function Editor({ onSubmit, onCancel, saving, submitLabel = "Save", children }) 
 
 const NO_PASSWORDS = { current: "", next: "", confirm: "" };
 
-// Account settings for admins: one row per detail, edited in place.
 export default function Settings() {
   const { user, updateUser } = useAuth();
   const { setCustomerCoords } = useCustomerLocation();
@@ -154,150 +155,220 @@ export default function Settings() {
   const setPassword = (key) => (event) =>
     setPasswords((current) => ({ ...current, [key]: event.target.value }));
 
+  const initial = (user.name || "R").trim().slice(0, 1).toUpperCase();
+
   return (
     <WorkspacePage
-      title={<AdminHeadline page="Settings" lead="Your account" accent="details." />}
+      title={
+        <AdminHeadline
+          page="Settings"
+          eyebrow="Administrator Account"
+          lead="Your account"
+          accent="details."
+        />
+      }
     >
-      <div className="border-t-2 border-[#14263f]">
-        <Row
-          label="Photo"
-          value={
-            user.avatar ? (
-              <img
-                src={apiAssetUrl(user.avatar)}
-                alt="Your profile"
-                className="h-14 w-14 rounded-full object-cover"
-              />
-            ) : (
-              "Not added"
-            )
-          }
-          onEdit={() => fileRef.current?.click()}
-        />
-        <input
-          ref={fileRef}
-          type="file"
-          accept="image/png,image/jpeg,image/webp"
-          aria-label="Profile photo"
-          className="hidden"
-          onChange={savePhoto}
-        />
-        <Row
-          label="Full name"
-          value={user.name}
-          editing={editing === "name"}
-          onEdit={() => edit("name")}
-        >
-          <Editor onSubmit={saveProfile} onCancel={cancel} saving={saving}>
-            <label>
-              Full name
-              <input
-                autoFocus
-                required
-                autoComplete="name"
-                value={draft.name}
-                onChange={set("name")}
-              />
-            </label>
-          </Editor>
-        </Row>
-        <Row label="Email (can’t be changed)" value={user.email} />
-        <Row
-          label="Phone"
-          value={user.phone || "Not added"}
-          editing={editing === "phone"}
-          onEdit={() => edit("phone")}
-        >
-          <Editor onSubmit={saveProfile} onCancel={cancel} saving={saving}>
-            <label>
-              Phone
-              <input
-                autoFocus
-                type="tel"
-                autoComplete="tel"
-                placeholder="+63 912 345 6789"
-                value={draft.phone}
-                onChange={set("phone")}
-              />
-            </label>
-          </Editor>
-        </Row>
-        <Row
-          label="Location"
-          value={
-            user.address ||
-            (user.barangay ? `${user.barangay}, Roxas` : "Not added")
-          }
-          editing={editing === "location"}
-          onEdit={() => edit("location")}
-        >
-          <Editor onSubmit={saveProfile} onCancel={cancel} saving={saving}>
-            <LocationPicker
-              location={draft.address}
-              barangay={draft.barangay}
-              latitude={draft.latitude}
-              longitude={draft.longitude}
-              onChange={({ location, barangay, latitude, longitude }) =>
-                setDraft((current) => ({
-                  ...current,
-                  address: location,
-                  barangay,
-                  latitude,
-                  longitude,
-                }))
-              }
-            />
-          </Editor>
-        </Row>
-        <Row
-          label="Password"
-          value="Hidden"
-          editing={editing === "password"}
-          onEdit={() => edit("password")}
-        >
-          <Editor
-            onSubmit={savePassword}
-            onCancel={cancel}
-            saving={saving}
-            submitLabel="Change password"
+      <input
+        ref={fileRef}
+        type="file"
+        accept="image/png,image/jpeg,image/webp"
+        aria-label="Profile photo"
+        className="hidden"
+        onChange={savePhoto}
+      />
+
+      <div className="studio-settings-grid">
+        {/* Left: Profile & Contact Bento Card */}
+        <section className="studio-card">
+          <div className="mb-5 flex flex-wrap items-center justify-between gap-4 border-b border-slate-100 pb-5">
+            <div className="flex items-center gap-3.5">
+              {user.avatar ? (
+                <img
+                  src={apiAssetUrl(user.avatar)}
+                  alt="Your profile"
+                  className="h-14 w-14 rounded-full border border-slate-200 object-cover"
+                />
+              ) : (
+                <span
+                  aria-hidden="true"
+                  className="grid h-14 w-14 place-items-center rounded-full bg-[#ffc52f] text-xl font-extrabold text-[#101b30]"
+                >
+                  {initial}
+                </span>
+              )}
+              <div className="min-w-0">
+                <div className="truncate text-base font-extrabold text-[#101b30]">
+                  {user.name}
+                </div>
+                <div className="truncate text-sm text-slate-500">
+                  {user.email}
+                </div>
+              </div>
+            </div>
+            <button
+              type="button"
+              className="daybook-link"
+              disabled={saving}
+              onClick={() => fileRef.current?.click()}
+            >
+              <Camera size={15} aria-hidden="true" />
+              {user.avatar ? "Change photo" : "Upload photo"}
+            </button>
+          </div>
+
+          <Row
+            label="Full name"
+            value={user.name}
+            editing={editing === "name"}
+            onEdit={() => edit("name")}
           >
-            <p className="text-sm text-slate-600">
-              You’ll need to sign in again after changing it.
-            </p>
-            <label>
-              Current password
-              <input
-                autoFocus
-                required
-                type="password"
-                autoComplete="current-password"
-                value={passwords.current}
-                onChange={setPassword("current")}
+            <Editor onSubmit={saveProfile} onCancel={cancel} saving={saving}>
+              <label>
+                Full name
+                <input
+                  autoFocus
+                  required
+                  autoComplete="name"
+                  value={draft.name}
+                  onChange={set("name")}
+                />
+              </label>
+            </Editor>
+          </Row>
+
+          <Row label="Email (can’t be changed)" value={user.email} />
+
+          <Row
+            label="Phone"
+            value={user.phone || "Not added"}
+            actionLabel={user.phone ? "Change" : "Add"}
+            editing={editing === "phone"}
+            onEdit={() => edit("phone")}
+          >
+            <Editor onSubmit={saveProfile} onCancel={cancel} saving={saving}>
+              <label>
+                Phone
+                <input
+                  autoFocus
+                  type="tel"
+                  autoComplete="tel"
+                  placeholder="+63 912 345 6789"
+                  value={draft.phone}
+                  onChange={set("phone")}
+                />
+              </label>
+            </Editor>
+          </Row>
+
+          <Row
+            label="Location"
+            value={
+              user.address ||
+              (user.barangay ? `${user.barangay}, Roxas` : "Not added")
+            }
+            actionLabel={user.address || user.barangay ? "Change" : "Add"}
+            editing={editing === "location"}
+            onEdit={() => edit("location")}
+          >
+            <Editor onSubmit={saveProfile} onCancel={cancel} saving={saving}>
+              <LocationPicker
+                location={draft.address}
+                barangay={draft.barangay}
+                latitude={draft.latitude}
+                longitude={draft.longitude}
+                onChange={({ location, barangay, latitude, longitude }) =>
+                  setDraft((current) => ({
+                    ...current,
+                    address: location,
+                    barangay,
+                    latitude,
+                    longitude,
+                  }))
+                }
               />
-            </label>
-            <label>
-              New password (at least 12 characters)
-              <input
-                required
-                minLength={12}
-                type="password"
-                autoComplete="new-password"
-                value={passwords.next}
-                onChange={setPassword("next")}
-              />
-            </label>
-            <label>
-              Confirm new password
-              <input
-                required
-                type="password"
-                autoComplete="new-password"
-                value={passwords.confirm}
-                onChange={setPassword("confirm")}
-              />
-            </label>
-          </Editor>
-        </Row>
+            </Editor>
+          </Row>
+        </section>
+
+        {/* Right: Security & Password Bento Card */}
+        <section className="studio-card">
+          <div className="mb-4 flex items-center justify-between gap-2">
+            <h2 className="flex items-center gap-2 text-base font-extrabold tracking-tight text-[#101b30]">
+              <span className="grid h-8 w-8 place-items-center rounded-xl bg-blue-50 text-blue-800">
+                <ShieldCheck size={16} aria-hidden="true" />
+              </span>
+              Security &amp; Sign-in
+            </h2>
+            <span className="studio-chip studio-chip--blue">Admin</span>
+          </div>
+          <p className="mb-4 text-sm text-slate-600">
+            Use a unique password of at least 12 characters. Changing your
+            password signs you out across sessions.
+          </p>
+
+          {editing === "password" ? (
+            <Editor
+              onSubmit={savePassword}
+              onCancel={cancel}
+              saving={saving}
+              submitLabel="Change password"
+            >
+              <label>
+                Current password
+                <input
+                  autoFocus
+                  required
+                  type="password"
+                  autoComplete="current-password"
+                  value={passwords.current}
+                  onChange={setPassword("current")}
+                />
+              </label>
+              <label>
+                New password (at least 12 characters)
+                <input
+                  required
+                  minLength={12}
+                  type="password"
+                  autoComplete="new-password"
+                  value={passwords.next}
+                  onChange={setPassword("next")}
+                />
+              </label>
+              <label>
+                Confirm new password
+                <input
+                  required
+                  type="password"
+                  autoComplete="new-password"
+                  value={passwords.confirm}
+                  onChange={setPassword("confirm")}
+                />
+              </label>
+            </Editor>
+          ) : (
+            <div className="flex items-center justify-between rounded-2xl border border-slate-200/80 bg-[#f7f8fa] px-4 py-3.5">
+              <div className="flex items-center gap-2.5">
+                <Lock size={15} className="text-slate-500" aria-hidden="true" />
+                <div>
+                  <div className="text-xs font-semibold text-slate-500">
+                    Password
+                  </div>
+                  <div className="text-sm font-bold tracking-widest text-[#101b30]">
+                    ••••••••••••
+                  </div>
+                </div>
+              </div>
+              <button
+                type="button"
+                className="daybook-link"
+                onClick={() => edit("password")}
+              >
+                Change
+              </button>
+            </div>
+          )}
+        </section>
       </div>
     </WorkspacePage>
   );

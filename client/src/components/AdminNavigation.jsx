@@ -25,17 +25,47 @@ const LINKS = [
   ["/admin/settings", "Settings", Settings],
 ];
 
-// Desktop: a slim rail with every section. One highlight glides between them;
-// its first placement is not animated.
+// Kept as a no-op export so App.jsx remains clean while navigation lives in
+// the centered floating pill bar (Option E: Floating Pill Studio).
 export function AdminRail() {
+  return null;
+}
+
+// Desktop: brand mark + centered glassmorphic floating pill nav with sliding dark pill.
+// Tablet/Phone: brand mark + section switcher dropdown pill.
+export function AdminSwitcher() {
   const { pathname } = useLocation();
-  const railRef = useRef(null);
+  const [open, setOpen] = useState(false);
+  const switcherRef = useRef(null);
+  const pillNavRef = useRef(null);
   const gliderRef = useRef(null);
+  const current = LINKS.find(([to]) => to === pathname)?.[1] || "Overview";
+
+  useEffect(() => setOpen(false), [pathname]);
+
+  useEffect(() => {
+    if (!open) return undefined;
+    const close = (event) => {
+      if (event.type === "keydown") {
+        if (event.key !== "Escape") return;
+        switcherRef.current?.querySelector("button")?.focus();
+      } else if (switcherRef.current?.contains(event.target)) return;
+      setOpen(false);
+    };
+    document.addEventListener("pointerdown", close);
+    document.addEventListener("keydown", close);
+    return () => {
+      document.removeEventListener("pointerdown", close);
+      document.removeEventListener("keydown", close);
+    };
+  }, [open]);
+
   useLayoutEffect(() => {
-    const rail = railRef.current;
+    const nav = pillNavRef.current;
     const glider = gliderRef.current;
+    if (!nav || !glider) return undefined;
     const place = () => {
-      const active = rail.querySelector('[aria-current="page"]');
+      const active = nav.querySelector('[aria-current="page"]');
       glider.hidden = !active;
       if (!active) return;
       glider.style.width = `${active.offsetWidth}px`;
@@ -47,7 +77,7 @@ export function AdminRail() {
       glider.dataset.ready = "true";
     });
     const observer = new ResizeObserver(place);
-    observer.observe(rail);
+    observer.observe(nav);
     return () => {
       cancelAnimationFrame(frame);
       observer.disconnect();
@@ -55,77 +85,67 @@ export function AdminRail() {
   }, [pathname]);
 
   return (
-    <nav ref={railRef} aria-label="Workspace navigation" className="admin-rail">
-      <span ref={gliderRef} aria-hidden="true" className="admin-rail-glider" />
-      <Link to="/" aria-label="Rent-A-Way home" className="admin-rail-logo">
-        <img src="/logo.png" alt="" width="48" height="48" />
-      </Link>
-      {LINKS.map(([to, label, Icon]) => (
-        <NavLink key={to} to={to} end className="admin-rail-link">
-          <Icon size={20} aria-hidden="true" />
-          {label}
-        </NavLink>
-      ))}
-    </nav>
-  );
-}
-
-// Phones: the page name opens a list of every section.
-export function AdminSwitcher() {
-  const { pathname } = useLocation();
-  const [open, setOpen] = useState(false);
-  const ref = useRef(null);
-  const current = LINKS.find(([to]) => to === pathname)?.[1] || "Menu";
-
-  useEffect(() => setOpen(false), [pathname]);
-  useEffect(() => {
-    if (!open) return undefined;
-    const close = (event) => {
-      if (event.type === "keydown") {
-        if (event.key !== "Escape") return;
-        ref.current?.querySelector("button")?.focus();
-      } else if (ref.current?.contains(event.target)) return;
-      setOpen(false);
-    };
-    document.addEventListener("pointerdown", close);
-    document.addEventListener("keydown", close);
-    return () => {
-      document.removeEventListener("pointerdown", close);
-      document.removeEventListener("keydown", close);
-    };
-  }, [open]);
-
-  return (
-    <div ref={ref} className="admin-switcher">
-      <button
-        type="button"
-        aria-expanded={open}
-        aria-controls="admin-sections"
-        onClick={() => setOpen((value) => !value)}
+    <div className="admin-studio-nav-wrap">
+      {/* Desktop brand */}
+      <Link
+        to="/admin/dashboard"
+        aria-label="Rent-A-Way admin overview"
+        className="admin-studio-brand"
       >
-        <img src="/logo.png" alt="" width="36" height="36" />
-        <span className="sr-only">Sections, current page: </span>
-        {current}
-        <ChevronDown
-          size={18}
+        <img src="/logo.png" alt="" width="34" height="34" />
+        <span className="admin-studio-brand-name">Rent-A-Way</span>
+      </Link>
+
+      {/* Desktop centered floating pill navigation */}
+      <nav
+        ref={pillNavRef}
+        aria-label="Workspace navigation"
+        className="admin-pill-nav"
+      >
+        <span
+          ref={gliderRef}
           aria-hidden="true"
-          className={`transition-transform ${open ? "rotate-180" : ""}`}
+          className="admin-pill-glider"
         />
-      </button>
-      {open && (
-        <nav
-          id="admin-sections"
-          aria-label="Workspace sections"
-          className="admin-sections menu-enter [--enter-offset:-4px]"
+        {LINKS.map(([to, label]) => (
+          <NavLink key={to} to={to} end className="admin-pill-link">
+            {label}
+          </NavLink>
+        ))}
+      </nav>
+
+      {/* Compact screens: section dropdown pill */}
+      <div ref={switcherRef} className="admin-switcher">
+        <button
+          type="button"
+          aria-expanded={open}
+          aria-controls="admin-sections"
+          onClick={() => setOpen((value) => !value)}
         >
-          {LINKS.map(([to, label, Icon]) => (
-            <NavLink key={to} to={to} end onClick={() => setOpen(false)}>
-              <Icon size={18} aria-hidden="true" />
-              {label}
-            </NavLink>
-          ))}
-        </nav>
-      )}
+          <img src="/logo.png" alt="" width="30" height="30" />
+          <span className="sr-only">Sections, current page: </span>
+          <span>{current}</span>
+          <ChevronDown
+            size={16}
+            aria-hidden="true"
+            className={`transition-transform ${open ? "rotate-180" : ""}`}
+          />
+        </button>
+        {open && (
+          <nav
+            id="admin-sections"
+            aria-label="Workspace sections"
+            className="admin-sections menu-enter [--enter-offset:-4px]"
+          >
+            {LINKS.map(([to, label, Icon]) => (
+              <NavLink key={to} to={to} end onClick={() => setOpen(false)}>
+                <Icon size={17} aria-hidden="true" />
+                {label}
+              </NavLink>
+            ))}
+          </nav>
+        )}
+      </div>
     </div>
   );
 }

@@ -11,7 +11,7 @@ import {
 import { PAGE_SIZES } from "../hooks/usePagedList";
 
 export const adminActionClass =
-  "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-800 transition-colors hover:border-slate-300 hover:bg-slate-100 disabled:opacity-50";
+  "inline-flex min-h-10 items-center justify-center gap-1.5 rounded-full border border-slate-200 bg-white px-3.5 text-xs font-semibold text-slate-800 transition-colors hover:border-slate-300 hover:bg-slate-50 disabled:opacity-50";
 
 const formatNumber = new Intl.NumberFormat("en-PH").format;
 
@@ -45,7 +45,7 @@ export function AdminState({ tone = "grey", children }) {
 
 // The sentence that opens each page. Until its numbers load it shows the page
 // name, so a failed request still leaves a sensible heading.
-export function AdminHeadline({ page, lead, accent }) {
+export function AdminHeadline({ page, eyebrow, lead, accent }) {
   return (
     <>
       <Helmet>
@@ -53,7 +53,7 @@ export function AdminHeadline({ page, lead, accent }) {
       </Helmet>
       {lead ? (
         <>
-          <span className="sr-only">{page}: </span>
+          <span className="studio-eyebrow block">{eyebrow || page}</span>
           {lead} {accent && <em>{accent}</em>}
         </>
       ) : (
@@ -173,17 +173,20 @@ export function AdminEntries({ records, entry, groupOf = monthOf }) {
 
 export function AdminSkeleton({ noun, rows = 6 }) {
   return (
-    <div role="status" className="border-t-2 border-[#14263f]">
+    <div
+      role="status"
+      className="overflow-hidden rounded-[20px] border border-slate-200/80 bg-white px-5"
+    >
       <span className="sr-only">Loading {noun}…</span>
       {Array.from({ length: rows }, (_, n) => (
         <div
           key={n}
-          className="flex items-center gap-4 border-b border-[#e6e0d5] py-4"
+          className="flex items-center gap-4 border-b border-slate-100 py-4 last:border-b-0"
         >
-          <div className="h-10 w-10 shrink-0 rounded-full bg-[#eee8dc] motion-safe:animate-pulse" />
+          <div className="h-10 w-10 shrink-0 rounded-full bg-slate-100 motion-safe:animate-pulse" />
           <div className="grid flex-1 gap-2">
-            <div className="h-3.5 w-1/3 rounded bg-[#eee8dc] motion-safe:animate-pulse" />
-            <div className="h-3 w-1/4 rounded bg-[#eee8dc] motion-safe:animate-pulse" />
+            <div className="h-3.5 w-1/3 rounded-full bg-slate-100 motion-safe:animate-pulse" />
+            <div className="h-3 w-1/4 rounded-full bg-slate-100 motion-safe:animate-pulse" />
           </div>
         </div>
       ))}
@@ -320,7 +323,7 @@ function pageNumbers(page, totalPages) {
 }
 
 const pagerButton =
-  "inline-flex h-11 min-w-11 items-center justify-center rounded-lg border px-2 text-xs font-semibold tabular-nums transition-colors disabled:pointer-events-none disabled:opacity-40";
+  "inline-flex h-10 min-w-10 items-center justify-center rounded-full border px-2.5 text-xs font-semibold tabular-nums transition-colors disabled:pointer-events-none disabled:opacity-40";
 
 export function AdminPagination({ list, noun }) {
   const { page, setPage, pageSize, setPageSize, total, totalPages, data } =
@@ -349,7 +352,7 @@ export function AdminPagination({ list, noun }) {
             id={sizeId}
             value={pageSize}
             onChange={(e) => setPageSize(e.target.value)}
-            className="h-11 rounded-lg border border-[#cfc7b8] bg-white px-2 text-sm"
+            className="h-10 rounded-full border border-slate-200 bg-white px-3 text-sm font-medium text-slate-800"
           >
             {PAGE_SIZES.map((size) => (
               <option key={size} value={size}>

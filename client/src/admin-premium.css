@@ -1,231 +1,510 @@
-/* Admin workspace: the "Daybook" design. Everything is scoped to the admin
-   shell, so renter and supplier workspaces keep the base ledger styles. */
+/* Admin workspace: Option E — "Floating Pill Studio".
+   Scoped exclusively to .admin-shell so public, renter, and supplier pages keep their own styles. */
 .admin-shell {
-  --day-ink: #14263f;
-  --day-mute: #56637a;
-  --day-line: #e6e0d5;
-  --day-sheet: #fffdf9;
-  --day-paper: #f8f5ef;
-  --day-gold: #f8d785;
-  --day-accent: #94640f;
+  --studio-ink: #101b30;
+  --studio-ink-soft: #1b2f52;
+  --studio-mute: #5c687e;
+  --studio-border: rgba(16, 27, 48, 0.08);
+  --studio-border-strong: rgba(16, 27, 48, 0.14);
+  --studio-card: #ffffff;
+  --studio-subtle: #f7f8fa;
+  --studio-gold: #ffc52f;
+  --studio-gold-soft: #fef4d6;
+  --studio-gold-ink: #966200;
+  --studio-shadow:
+    0 1px 2px rgba(16, 27, 48, 0.03),
+    0 12px 30px -22px rgba(16, 27, 48, 0.24);
+  --studio-shadow-lg:
+    0 4px 12px -4px rgba(16, 27, 48, 0.08),
+    0 22px 44px -24px rgba(16, 27, 48, 0.28);
   --admin-ease: cubic-bezier(0.22, 1, 0.36, 1);
-}
-.admin-shell .ledger-workspace {
-  --ledger-ink: var(--day-ink);
-  --ledger-paper: var(--day-sheet);
-  --ledger-panel: var(--day-sheet);
-  --ledger-rule: var(--day-line);
-}
-.admin-shell .ledger-content {
-  width: min(100%, 1120px);
-  gap: clamp(20px, 2.6vw, 30px);
-  padding-block: clamp(20px, 3vw, 40px) 64px;
+
+  background: radial-gradient(
+    ellipse 90% 420px at 50% -40px,
+    #fff7e2 0%,
+    #f4f5f7 56%
+  );
+  color: var(--studio-ink);
 }
 
-/* Top bar: section switcher on phones, notifications and account everywhere. */
+.admin-shell .ledger-workspace {
+  --ledger-ink: var(--studio-ink);
+  --ledger-paper: transparent;
+  --ledger-panel: var(--studio-card);
+  --ledger-rule: var(--studio-border);
+  background: transparent;
+}
+
+.admin-shell .ledger-content {
+  width: min(100%, 1180px);
+  gap: clamp(18px, 2.2vw, 26px);
+  padding-inline: clamp(14px, 3vw, 28px);
+  padding-block: clamp(18px, 2.6vw, 32px) 72px;
+}
+
+/* =========================================================
+   FLOATING PILL HEADER (Zero Sidebar)
+   ========================================================= */
 .admin-shell .ledger-header {
-  border-bottom: 1px solid var(--day-line);
-  background: var(--day-paper);
-  color: var(--day-ink);
+  border-bottom: 1px solid rgba(16, 27, 48, 0.06);
+  background: rgba(250, 249, 246, 0.82);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  color: var(--studio-ink);
 }
+
 .admin-shell .ledger-header-inner {
-  width: 100%;
-  padding-inline: clamp(12px, 3vw, 32px);
+  width: min(100%, 1240px);
+  margin-inline: auto;
+  padding-inline: clamp(12px, 2.5vw, 28px);
 }
-.admin-shell .ledger-account-tools > :is(a, div) > button:not([aria-label="Account menu"]),
+
+.admin-shell .ledger-header-row {
+  min-height: 70px;
+  gap: 12px;
+}
+
+.admin-studio-nav-wrap {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.admin-studio-brand {
+  display: none;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+  color: var(--studio-ink);
+}
+
+.admin-studio-brand img {
+  border-radius: 50%;
+  box-shadow: 0 4px 12px -4px rgba(16, 27, 48, 0.25);
+}
+
+.admin-studio-brand-name {
+  font-family: "Manrope", "Inter", system-ui, sans-serif;
+  font-size: 16px;
+  font-weight: 800;
+  letter-spacing: -0.035em;
+  color: var(--studio-ink);
+}
+
+.admin-pill-nav {
+  display: none;
+}
+
+.admin-switcher {
+  display: block;
+  min-width: 0;
+}
+
+@media (min-width: 1120px) {
+  .admin-studio-brand {
+    display: inline-flex;
+  }
+
+  .admin-switcher {
+    display: none;
+  }
+
+  .admin-pill-nav {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    margin-inline: auto;
+    padding: 5px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.94);
+    border: 1px solid rgba(16, 27, 48, 0.09);
+    box-shadow: 0 10px 26px -18px rgba(16, 27, 48, 0.34);
+  }
+
+  .admin-pill-glider {
+    position: absolute;
+    top: 0;
+    left: 0;
+    border-radius: 999px;
+    background: var(--studio-ink);
+    box-shadow: 0 4px 12px -4px rgba(16, 27, 48, 0.4);
+    pointer-events: none;
+  }
+
+  .admin-pill-link {
+    position: relative;
+    z-index: 1;
+    display: inline-flex;
+    align-items: center;
+    height: 36px;
+    padding: 0 13px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 650;
+    color: var(--studio-mute);
+    white-space: nowrap;
+    transition: color 180ms ease;
+  }
+
+  .admin-pill-link:hover {
+    color: var(--studio-ink);
+  }
+
+  .admin-pill-link[aria-current="page"] {
+    color: #ffffff;
+  }
+}
+
+/* Tablet / Phone dropdown pill */
+.admin-switcher > button {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  gap: 9px;
+  border-radius: 999px;
+  border: 1px solid rgba(16, 27, 48, 0.1);
+  background: rgba(255, 255, 255, 0.95);
+  padding: 5px 14px 5px 7px;
+  color: var(--studio-ink);
+  font-size: 15px;
+  font-weight: 750;
+  box-shadow: 0 6px 18px -12px rgba(16, 27, 48, 0.25);
+}
+
+.admin-switcher > button img {
+  border-radius: 50%;
+}
+
+.admin-sections {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 12px;
+  left: 12px;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(148px, 1fr));
+  gap: 8px;
+  max-height: calc(100dvh - 84px);
+  overflow-y: auto;
+  border: 1px solid var(--studio-border-strong);
+  border-radius: 20px;
+  background: rgba(255, 255, 255, 0.98);
+  backdrop-filter: blur(16px);
+  padding: 12px;
+  box-shadow: 0 24px 48px -20px rgba(16, 27, 48, 0.32);
+}
+
+.admin-sections a {
+  display: flex;
+  min-height: 46px;
+  align-items: center;
+  gap: 10px;
+  border-radius: 14px;
+  background: var(--studio-subtle);
+  padding: 0 14px;
+  color: var(--studio-ink);
+  font-size: 14px;
+  font-weight: 650;
+  transition: background-color 140ms ease, color 140ms ease;
+}
+
+.admin-sections a:hover {
+  background: #edf0f5;
+}
+
+.admin-sections a[aria-current="page"] {
+  background: var(--studio-ink);
+  color: #ffffff;
+}
+
+/* Right-side account tools */
+.admin-shell .ledger-account-tools {
+  flex-shrink: 0;
+}
+
+.admin-shell
+  .ledger-account-tools
+  > :is(a, div)
+  > button:not([aria-label="Account menu"]),
 .admin-shell .ledger-account-tools > a {
-  color: var(--day-ink);
+  color: var(--studio-ink);
 }
+
 .admin-shell .ledger-account-tools > :is(a, div > button) {
   display: inline-grid;
-  min-width: 44px;
-  min-height: 44px;
+  min-width: 40px;
+  min-height: 40px;
   place-items: center;
-  border-radius: 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(16, 27, 48, 0.08);
+  background: rgba(255, 255, 255, 0.92);
+  transition: background-color 140ms ease, border-color 140ms ease;
 }
+
 .admin-shell .ledger-account-tools > a:hover,
 .admin-shell .ledger-account-tools > div > button:hover {
-  background: #efe8da;
+  background: #ffffff;
+  border-color: rgba(16, 27, 48, 0.18);
 }
+
 .admin-shell .ledger-account-tools button[aria-label="Account menu"] {
-  border-color: var(--day-line);
-  background: #fff;
+  border-color: rgba(16, 27, 48, 0.1);
+  background: rgba(255, 255, 255, 0.95);
+  border-radius: 999px;
+  box-shadow: 0 4px 12px -8px rgba(16, 27, 48, 0.25);
 }
+
 .admin-shell .ledger-account-tools button[aria-label="Account menu"] > span {
-  color: var(--day-ink);
+  color: var(--studio-ink);
 }
+
 @media (min-width: 640px) {
   .admin-shell .ledger-account-tools button[aria-label="Account menu"] {
     display: flex;
   }
 }
 
-.admin-rail,
-.admin-switcher {
-  display: none;
-}
-@media (min-width: 768px) {
-  .admin-shell {
-    padding-left: 96px;
-  }
-  .admin-rail {
-    position: fixed;
-    z-index: 51;
-    inset-block: 0;
-    left: 0;
-    display: flex;
-    width: 96px;
-    flex-direction: column;
-    gap: 2px;
-    overflow-y: auto;
-    border-right: 1px solid var(--day-line);
-    background: var(--day-paper);
-    padding: 8px;
-    scrollbar-width: none;
-  }
-  .admin-rail-logo {
-    margin: 0 auto 8px;
-    border-radius: 50%;
-  }
-  .admin-rail-link {
-    position: relative;
-    display: grid;
-    justify-items: center;
-    gap: 4px;
-    border-radius: 12px;
-    padding: 9px 2px;
-    color: var(--day-mute);
-    font-size: 12px;
-    font-weight: 600;
-  }
-  .admin-rail-link:hover {
-    color: var(--day-ink);
-  }
-  .admin-rail-link:not([aria-current="page"]):hover {
-    background: #efe8da;
-  }
-  .admin-rail-link[aria-current="page"] {
-    color: var(--day-ink);
-  }
-  .admin-rail-glider {
-    position: absolute;
-    top: 0;
-    left: 0;
-    border-radius: 12px;
-    background: var(--day-gold);
-    pointer-events: none;
-  }
-}
-@media (max-width: 767px) {
-  .admin-switcher {
-    display: block;
-    min-width: 0;
-  }
-  .admin-switcher > button {
-    display: flex;
-    min-height: 48px;
-    align-items: center;
-    gap: 10px;
-    border-radius: 12px;
-    color: var(--day-ink);
-    font-size: 17px;
-    font-weight: 700;
-  }
-  .admin-sections {
-    position: absolute;
-    top: 100%;
-    right: 0;
-    left: 0;
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 8px;
-    max-height: calc(100dvh - 60px);
-    overflow-y: auto;
-    border-bottom: 1px solid var(--day-line);
-    background: var(--day-paper);
-    padding: 8px 12px 16px;
-    box-shadow: 0 24px 40px -24px rgb(20 38 63 / 45%);
-  }
-  .admin-sections a {
-    display: flex;
-    min-height: 48px;
-    align-items: center;
-    gap: 10px;
-    border-radius: 12px;
-    background: #fff;
-    padding: 0 14px;
-    color: var(--day-ink);
-    font-size: 15px;
-    font-weight: 600;
-  }
-  .admin-sections a[aria-current="page"] {
-    background: var(--day-gold);
-  }
-}
-
-/* Each page opens with one sentence. */
+/* =========================================================
+   TYPOGRAPHY & PAGE HEADERS
+   ========================================================= */
 .admin-shell .ledger-workspace h1 {
-  max-width: 22ch;
-  color: var(--day-ink);
-  font-size: clamp(1.875rem, 4vw, 2.75rem);
-  font-weight: 750;
-  letter-spacing: -0.045em;
-  line-height: 1.1;
+  max-width: 26ch;
+  color: var(--studio-ink);
+  font-family: "Manrope", "Inter", system-ui, sans-serif;
+  font-size: clamp(1.75rem, 3.3vw, 2.35rem);
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  line-height: 1.12;
   text-wrap: balance;
 }
+
 .admin-shell .ledger-workspace h1 em {
   display: inline-block;
-  color: var(--day-accent);
+  color: var(--studio-gold-ink);
   font-style: normal;
 }
 
-/* Filters read as words. They wrap, so none are cut off. */
-.daybook-words {
+.studio-eyebrow {
+  display: inline-block;
+  margin-bottom: 6px;
+  font-size: 11px;
+  font-weight: 750;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--studio-gold-ink);
+}
+
+/* =========================================================
+   OPTION E BENTO SURFACES & OVERVIEW GRID
+   ========================================================= */
+.studio-card {
+  border: 1px solid var(--studio-border);
+  border-radius: 20px;
+  background: var(--studio-card);
+  padding: clamp(18px, 2.2vw, 24px);
+  box-shadow: var(--studio-shadow);
+}
+
+.studio-card--hero {
+  border-color: rgba(255, 255, 255, 0.08);
+  background: linear-gradient(145deg, #101b30 0%, #1b2f52 100%);
+  color: #ffffff;
+  box-shadow: var(--studio-shadow-lg);
+}
+
+.studio-bento-top {
+  display: grid;
+  gap: 16px;
+}
+
+@media (min-width: 900px) {
+  .studio-bento-top {
+    grid-template-columns: minmax(0, 1.38fr) minmax(0, 1fr) minmax(0, 1fr);
+  }
+}
+
+.studio-bento-main {
+  display: grid;
+  gap: 18px;
+}
+
+@media (min-width: 960px) {
+  .studio-bento-main {
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+    align-items: start;
+  }
+}
+
+.studio-metric-big {
+  font-family: "Manrope", "Inter", system-ui, sans-serif;
+  font-size: clamp(2rem, 3.6vw, 2.75rem);
+  font-weight: 800;
+  letter-spacing: -0.045em;
+  line-height: 1.05;
+  color: var(--studio-ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.studio-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  border-radius: 999px;
+  padding: 4px 10px;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.studio-chip--gold {
+  background: var(--studio-gold-soft);
+  color: var(--studio-gold-ink);
+}
+
+.studio-chip--gold-dark {
+  background: rgba(255, 197, 47, 0.2);
+  color: #ffc52f;
+}
+
+.studio-chip--blue {
+  background: #eaf0ff;
+  color: #1f429c;
+}
+
+.studio-chip--green {
+  background: #e7f7ef;
+  color: #0b7a4b;
+}
+
+.studio-chip--red {
+  background: #feecec;
+  color: #b91c1c;
+}
+
+.studio-chip--slate {
+  background: #eff2f6;
+  color: #475569;
+}
+
+.studio-spotlight-grid {
+  display: grid;
+  gap: 10px;
+}
+
+@media (min-width: 560px) {
+  .studio-spotlight-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.studio-spotlight-item {
   display: flex;
+  align-items: center;
+  gap: 11px;
+  border: 1px solid rgba(16, 27, 48, 0.06);
+  border-radius: 14px;
+  background: var(--studio-subtle);
+  padding: 10px;
+  transition:
+    border-color 150ms ease,
+    background-color 150ms ease,
+    transform 150ms ease;
+}
+
+.studio-spotlight-item:hover {
+  border-color: rgba(16, 27, 48, 0.16);
+  background: #ffffff;
+  transform: translateY(-1px);
+}
+
+/* =========================================================
+   PILL FILTERS & SEARCH CONTROLS
+   ========================================================= */
+.daybook-words {
+  display: inline-flex;
   flex-wrap: wrap;
-  gap: 0 22px;
+  gap: 6px;
 }
+
 .daybook-words button {
-  min-height: 44px;
-  border-bottom: 3px solid transparent;
-  color: var(--day-mute);
-  font-size: 16px;
-  font-weight: 600;
+  display: inline-flex;
+  min-height: 38px;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid var(--studio-border-strong);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.9);
+  padding: 0 14px;
+  color: var(--studio-mute);
+  font-size: 13.5px;
+  font-weight: 650;
+  transition:
+    background-color 150ms ease,
+    border-color 150ms ease,
+    color 150ms ease;
 }
+
 .daybook-words button::first-letter {
   text-transform: uppercase;
 }
+
 .daybook-words button:hover {
-  color: var(--day-ink);
+  border-color: rgba(16, 27, 48, 0.25);
+  background: #ffffff;
+  color: var(--studio-ink);
 }
+
 .daybook-words button[aria-pressed="true"] {
-  border-color: var(--day-gold);
-  color: var(--day-ink);
+  border-color: var(--studio-ink);
+  background: var(--studio-ink);
+  color: #ffffff;
+  box-shadow: 0 6px 16px -10px rgba(16, 27, 48, 0.45);
 }
+
 .daybook-search {
   position: relative;
 }
+
 .daybook-search input {
   width: 100%;
   height: 48px;
-  border: 1px solid #cfc7b8;
-  border-radius: 12px;
-  background: #fff;
-  padding: 0 48px 0 42px;
-  font-size: 16px;
+  border: 1px solid var(--studio-border-strong);
+  border-radius: 16px;
+  background: #ffffff;
+  padding: 0 48px 0 44px;
+  font-size: 15px;
+  color: var(--studio-ink);
+  box-shadow: 0 4px 14px -12px rgba(16, 27, 48, 0.25);
+  transition:
+    border-color 150ms ease,
+    box-shadow 150ms ease;
 }
+
+.daybook-search input:focus {
+  outline: none;
+  border-color: var(--studio-ink);
+  box-shadow: 0 0 0 3px rgba(255, 197, 47, 0.35);
+}
+
 .daybook-search input::placeholder {
-  color: #667085;
+  color: #7c879b;
 }
+
 .daybook-search input::-webkit-search-cancel-button {
   appearance: none;
 }
+
 .daybook-search > svg {
   position: absolute;
-  top: 16px;
-  left: 14px;
-  color: var(--day-mute);
+  top: 15px;
+  left: 15px;
+  color: var(--studio-mute);
 }
+
 .daybook-search button {
   position: absolute;
   top: 2px;
@@ -234,146 +513,274 @@
   width: 44px;
   height: 44px;
   place-items: center;
+  color: var(--studio-mute);
 }
 
-/* Records, grouped by month. */
-.daybook-month,
-.daybook-heading {
-  border-bottom: 2px solid var(--day-ink);
-  padding-bottom: 8px;
+/* =========================================================
+   RECORD GROUPS & BENTO LIST CARDS (Users, Listings, Rentals, Complaints)
+   ========================================================= */
+.daybook-group {
+  border: 1px solid var(--studio-border);
+  border-radius: 20px;
+  background: var(--studio-card);
+  overflow: hidden;
+  box-shadow: var(--studio-shadow);
 }
-.daybook-month {
-  color: #8a5a0b;
-  font-size: 14px;
-  font-weight: 700;
-}
+
 .daybook-group + .daybook-group {
-  margin-top: 32px;
+  margin-top: 20px;
 }
+
+.daybook-month {
+  border-bottom: 1px solid var(--studio-border);
+  background: #fafbfc;
+  padding: 12px 20px;
+  color: var(--studio-gold-ink);
+  font-size: 12px;
+  font-weight: 750;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
 .daybook-heading {
-  color: var(--day-ink);
-  font-size: 18px;
-  font-weight: 700;
-  letter-spacing: -0.015em;
+  margin-bottom: 14px;
+  color: var(--studio-ink);
+  font-size: 17px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
 }
+
 .daybook-entry {
   display: grid;
-  grid-template-columns: 42px minmax(0, 1.6fr) minmax(0, 1.2fr) 7.5rem minmax(7rem, auto);
-  gap: 6px 18px;
+  grid-template-columns: 44px minmax(0, 1.55fr) minmax(0, 1.25fr) auto minmax(
+      7rem,
+      auto
+    );
+  gap: 8px 18px;
   align-items: center;
-  border-bottom: 1px solid var(--day-line);
-  padding: 15px 0;
+  border-bottom: 1px solid rgba(16, 27, 48, 0.06);
+  padding: 15px 20px;
+  transition: background-color 140ms ease;
 }
+
+.daybook-entry:last-child {
+  border-bottom: 0;
+}
+
+.daybook-entry:hover {
+  background: #fafbfd;
+}
+
 .daybook-entry h3 {
   overflow-wrap: anywhere;
-  color: var(--day-ink);
-  font-size: 17px;
-  font-weight: 700;
+  color: var(--studio-ink);
+  font-size: 15.5px;
+  font-weight: 750;
   letter-spacing: -0.015em;
-  line-height: 1.35;
+  line-height: 1.3;
 }
+
 .daybook-entry h3 a:hover {
-  color: var(--day-accent);
+  color: #233f91;
 }
+
 .daybook-sub,
 .daybook-meta {
   overflow-wrap: anywhere;
-  color: var(--day-mute);
-  font-size: 14px;
-  line-height: 1.5;
+  color: var(--studio-mute);
+  font-size: 13.5px;
+  line-height: 1.45;
 }
+
 .daybook-meta strong {
-  color: var(--day-ink);
-  font-weight: 650;
+  color: var(--studio-ink);
+  font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
+
 .daybook-media {
-  width: 42px;
-  height: 42px;
-  border-radius: 10px;
-  background: #ece6da;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: #edf0f5;
   object-fit: cover;
+  border: 1px solid rgba(16, 27, 48, 0.08);
 }
+
+/* Status pills */
 .daybook-state {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
-  font-size: 14px;
-  font-weight: 650;
+  gap: 6px;
+  border-radius: 999px;
+  padding: 4px 11px;
+  font-size: 12.5px;
+  font-weight: 700;
   text-transform: capitalize;
+  white-space: nowrap;
+  background: #eff2f6;
 }
+
+.daybook-state.text-emerald-800 {
+  background: #e7f7ef;
+  color: #0b7a4b;
+}
+.daybook-state.text-amber-800 {
+  background: #fef4d6;
+  color: #966200;
+}
+.daybook-state.text-blue-700 {
+  background: #eaf0ff;
+  color: #1f429c;
+}
+.daybook-state.text-violet-700 {
+  background: #f1ebff;
+  color: #6d28d9;
+}
+.daybook-state.text-red-700 {
+  background: #feecec;
+  color: #b91c1c;
+}
+.daybook-state.text-slate-600 {
+  background: #eff2f6;
+  color: #475569;
+}
+
 .daybook-state::before {
-  width: 8px;
-  height: 8px;
+  width: 7px;
+  height: 7px;
   flex-shrink: 0;
   border-radius: 50%;
   background: currentcolor;
   content: "";
 }
+
 .daybook-actions {
   display: flex;
   flex-wrap: wrap;
   justify-content: flex-end;
-  gap: 6px;
+  gap: 8px;
 }
+
+/* Tactile studio buttons (replacing raw underlines) */
 .daybook-link {
   display: inline-flex;
-  min-height: 44px;
+  min-height: 38px;
   align-items: center;
+  justify-content: center;
   gap: 6px;
-  padding-inline: 6px;
-  color: var(--day-ink);
-  font-size: 15px;
-  font-weight: 650;
-  text-decoration: underline;
-  text-decoration-color: #c9a24c;
-  text-underline-offset: 5px;
+  border: 1px solid var(--studio-border-strong);
+  border-radius: 999px;
+  background: #ffffff;
+  padding: 0 14px;
+  color: var(--studio-ink);
+  font-size: 13.5px;
+  font-weight: 700;
+  text-decoration: none;
+  transition:
+    background-color 140ms ease,
+    border-color 140ms ease,
+    transform 120ms ease;
 }
+
 .daybook-link:hover {
-  color: var(--day-accent);
+  border-color: rgba(16, 27, 48, 0.28);
+  background: #f6f8fb;
+  color: var(--studio-ink);
 }
+
 .daybook-primary {
   display: inline-flex;
-  min-height: 48px;
+  min-height: 46px;
   align-items: center;
   justify-content: center;
   gap: 8px;
-  border-radius: 12px;
-  background: var(--day-ink);
-  padding: 0 18px;
-  color: #fff;
-  font-weight: 650;
-  white-space: nowrap;
-}
-.daybook-primary:hover {
-  background: #233f74;
-}
-.daybook-empty {
-  border-block: 1px solid var(--day-line);
-  padding: 40px 0;
-  color: var(--day-mute);
-}
-.daybook-empty h2 {
-  color: var(--day-ink);
-  font-size: 18px;
+  border-radius: 999px;
+  background: var(--studio-ink);
+  padding: 0 20px;
+  color: #ffffff;
+  font-size: 14px;
   font-weight: 700;
+  white-space: nowrap;
+  box-shadow: 0 8px 20px -12px rgba(16, 27, 48, 0.6);
+  transition:
+    background-color 140ms ease,
+    transform 120ms ease;
 }
+
+.daybook-primary:hover {
+  background: #1d3560;
+}
+
+.studio-gold-btn {
+  display: inline-flex;
+  min-height: 42px;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  border-radius: 999px;
+  background: var(--studio-gold);
+  padding: 0 18px;
+  color: var(--studio-ink);
+  font-size: 13.5px;
+  font-weight: 800;
+  white-space: nowrap;
+  transition:
+    background-color 140ms ease,
+    transform 120ms ease;
+}
+
+.studio-gold-btn:hover {
+  background: #ffd159;
+}
+
+.daybook-empty {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  border: 1px dashed rgba(16, 27, 48, 0.16);
+  border-radius: 20px;
+  background: rgba(255, 255, 255, 0.85);
+  padding: clamp(32px, 5vw, 52px) 20px;
+  text-align: center;
+  color: var(--studio-mute);
+}
+
+.daybook-empty h2 {
+  color: var(--studio-ink);
+  font-size: 17px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.daybook-empty p {
+  max-width: 36ch;
+  font-size: 14px;
+}
+
+.daybook-empty .daybook-link {
+  margin-top: 8px;
+}
+
 @media (max-width: 899px) {
   .daybook-entry {
-    grid-template-columns: 42px minmax(0, 1fr) auto;
-    gap: 4px 14px;
+    grid-template-columns: 44px minmax(0, 1fr) auto;
+    gap: 6px 14px;
     align-items: start;
+    padding: 14px 16px;
   }
+
   .daybook-entry > .daybook-state {
     grid-column: 3;
     grid-row: 1;
-    padding-top: 3px;
     justify-self: end;
   }
+
   .daybook-entry > .daybook-meta {
     grid-column: 2;
     grid-row: 2;
   }
+
   .daybook-entry > .daybook-actions {
     grid-column: 3;
     grid-row: 2;
@@ -381,158 +788,235 @@
     flex-wrap: nowrap;
     align-items: center;
   }
-  /* A subscription request needs its own line. */
+
   .daybook-entry > .daybook-actions:has(> .daybook-request) {
     grid-column: 2 / -1;
     grid-row: 3;
   }
 }
 
-/* Figures and bars */
+/* =========================================================
+   FIGURES & REPORTS BENTO GRID
+   ========================================================= */
 .daybook-figures {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
-  border-top: 2px solid var(--day-ink);
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 14px;
 }
+
 .daybook-figures > * {
   display: flex;
   flex-direction: column-reverse;
-  justify-content: flex-end;
-  border-bottom: 1px solid var(--day-line);
-  padding: 16px 0;
+  justify-content: space-between;
+  gap: 6px;
+  border: 1px solid var(--studio-border);
+  border-radius: 20px;
+  background: var(--studio-card);
+  padding: 18px 20px;
+  box-shadow: var(--studio-shadow);
+  transition:
+    transform 150ms ease,
+    border-color 150ms ease;
 }
+
 .daybook-figures > a:hover {
-  background: #faf4e6;
+  transform: translateY(-2px);
+  border-color: rgba(16, 27, 48, 0.2);
 }
+
 .daybook-figures :is(dt, .label) {
-  color: var(--day-mute);
-  font-size: 14px;
-  font-weight: 550;
+  color: var(--studio-mute);
+  font-size: 13px;
+  font-weight: 650;
 }
+
 .daybook-figures :is(dd, .value) {
-  color: var(--day-ink);
+  color: var(--studio-ink);
+  font-family: "Manrope", "Inter", system-ui, sans-serif;
   font-size: 32px;
-  font-weight: 750;
+  font-weight: 800;
   letter-spacing: -0.04em;
-  line-height: 1.2;
+  line-height: 1.1;
   font-variant-numeric: tabular-nums;
 }
+
 .daybook-columns {
   display: grid;
-  gap: 32px;
+  gap: 18px;
 }
+
 @media (min-width: 900px) {
   .daybook-columns {
     grid-template-columns: 1fr 1fr;
-    gap: 40px;
   }
 }
 
-/* Settings rows */
+/* =========================================================
+   SETTINGS BENTO CARDS & INLINE EDITORS
+   ========================================================= */
+.studio-settings-grid {
+  display: grid;
+  gap: 16px;
+}
+
+@media (min-width: 900px) {
+  .studio-settings-grid {
+    grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
+    align-items: start;
+  }
+}
+
 .daybook-row {
   display: grid;
-  grid-template-columns: 180px minmax(0, 1fr) auto;
-  gap: 4px 18px;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 4px 16px;
   align-items: center;
-  border-bottom: 1px solid var(--day-line);
+  border-bottom: 1px solid rgba(16, 27, 48, 0.06);
   padding: 14px 0;
 }
+
+.daybook-row:last-child {
+  border-bottom: 0;
+  padding-bottom: 0;
+}
+
+.daybook-row:first-child {
+  padding-top: 0;
+}
+
 .daybook-row > h2 {
-  color: var(--day-mute);
-  font-size: 15px;
-  font-weight: 550;
+  grid-column: 1;
+  color: var(--studio-mute);
+  font-size: 12.5px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
 }
+
 .daybook-row > p {
+  grid-column: 1;
   overflow-wrap: anywhere;
-  color: var(--day-ink);
-  font-size: 17px;
-  font-weight: 650;
+  color: var(--studio-ink);
+  font-size: 15.5px;
+  font-weight: 700;
 }
+
+.daybook-row > button {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+}
+
 .daybook-row > .daybook-editor {
-  grid-column: 2 / -1;
+  grid-column: 1 / -1;
+  margin-top: 8px;
 }
+
 .daybook-editor {
   display: grid;
   gap: 14px;
 }
+
 .daybook-editor > label {
   display: grid;
   max-width: 28rem;
   gap: 6px;
-  font-size: 14px;
-  font-weight: 600;
-}
-.daybook-editor > label input {
-  min-height: 48px;
-  border: 1px solid #cfc7b8;
-  border-radius: 12px;
-  background: #fff;
-  padding: 0 14px;
-  font-size: 16px;
-  font-weight: 400;
-}
-@media (max-width: 639px) {
-  .daybook-row {
-    grid-template-columns: minmax(0, 1fr) auto;
-  }
-  .daybook-row > h2 {
-    grid-column: 1 / -1;
-  }
-  .daybook-row > .daybook-editor {
-    grid-column: 1 / -1;
-  }
+  font-size: 13.5px;
+  font-weight: 650;
+  color: var(--studio-ink);
 }
 
-/* Shared Messages page and dialogs */
+.daybook-editor > label input {
+  min-height: 46px;
+  border: 1px solid var(--studio-border-strong);
+  border-radius: 14px;
+  background: #ffffff;
+  padding: 0 14px;
+  font-size: 15px;
+  font-weight: 450;
+}
+
+.daybook-editor > label input:focus {
+  outline: none;
+  border-color: var(--studio-ink);
+  box-shadow: 0 0 0 3px rgba(255, 197, 47, 0.35);
+}
+
+/* =========================================================
+   MESSAGES SPLIT INBOX & DIALOGS IN ADMIN SHELL
+   ========================================================= */
 .admin-shell .workspace-surface {
-  border-width: 2px 0 1px;
-  border-color: var(--day-ink) transparent var(--day-line);
-  border-radius: 0;
-  background: transparent;
+  border: 1px solid var(--studio-border);
+  border-radius: 22px;
+  background: #ffffff;
+  box-shadow: var(--studio-shadow);
+  overflow: hidden;
 }
+
 .admin-shell .workspace-surface .bg-blue-50 {
-  background: #fdf3d9;
+  background: #fef4d6;
 }
+
 .admin-shell .ledger-workspace :is(p, span, div).text-gray-400 {
   color: #64748b;
 }
+
 .admin-shell dialog {
-  border-radius: 20px;
-}
-.admin-shell dialog .btn-primary {
-  background: var(--day-ink);
-}
-.admin-shell dialog .btn-primary:hover {
-  background: #233f74;
+  border-radius: 22px;
+  border: 1px solid var(--studio-border);
+  box-shadow: var(--studio-shadow-lg);
 }
 
+.admin-shell dialog .btn-primary {
+  background: var(--studio-ink);
+  border-radius: 999px;
+}
+
+.admin-shell dialog .btn-primary:hover {
+  background: #1d3560;
+}
+
+.admin-shell dialog .btn-secondary {
+  border-radius: 999px;
+}
+
+/* =========================================================
+   MOTION
+   ========================================================= */
 @media (prefers-reduced-motion: no-preference) {
-  .admin-rail-glider[data-ready="true"] {
-    transition: transform 380ms var(--admin-ease);
+  .admin-pill-glider[data-ready="true"] {
+    transition:
+      transform 340ms var(--admin-ease),
+      width 340ms var(--admin-ease);
   }
+
   .admin-shell .ledger-content > :not(dialog, .fixed) {
     animation: admin-rise 420ms var(--admin-ease) backwards;
   }
+
   .admin-shell .ledger-content > :nth-child(2) {
     animation-delay: 50ms;
   }
+
   .admin-shell .ledger-content > :nth-child(n + 3) {
     animation-delay: 100ms;
   }
+
   .admin-bar {
     transform-origin: left;
     animation: admin-grow 700ms var(--admin-ease) backwards;
   }
+
   .admin-records-body {
     transition: opacity 180ms ease-out;
   }
 }
+
 @keyframes admin-rise {
   from {
     opacity: 0;
     translate: 0 10px;
   }
 }
+
 @keyframes admin-grow {
   from {
     transform: scaleX(0);

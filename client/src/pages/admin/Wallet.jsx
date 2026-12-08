@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { QrCode } from "lucide-react";
+import { ArrowRight, QrCode, Receipt } from "lucide-react";
 import toast from "react-hot-toast";
 import api from "../../api/axios";
 import { apiAssetUrl } from "../../config";
@@ -63,7 +63,7 @@ function ReceiverDialog({ receiver, onSaved, onClose }) {
         <label className="block font-semibold">
           Account name shown in GCash
           <input
-            className="mt-1 w-full rounded-lg border p-3"
+            className="mt-1 w-full rounded-xl border border-slate-200 p-3"
             required
             maxLength={100}
             value={name}
@@ -87,7 +87,7 @@ function ReceiverDialog({ receiver, onSaved, onClose }) {
         </label>
         {preview && (
           <img
-            className="mx-auto max-h-48 object-contain"
+            className="mx-auto max-h-48 rounded-xl border border-slate-200 object-contain p-2"
             src={preview}
             alt="Selected receiving QR"
           />
@@ -134,6 +134,7 @@ export default function Wallet() {
       });
     return () => controller.abort();
   }, [page, retry]);
+
   const payments = Number(wallet?.summary.payments || 0);
   const headline = !wallet
     ? {}
@@ -143,14 +144,27 @@ export default function Wallet() {
           accent: `from ${payments} ${payments === 1 ? "payment" : "payments"}.`,
         }
       : { lead: "Nothing collected", accent: "yet." };
+
   return (
     <WorkspacePage
-      title={<AdminHeadline page="Wallet" {...headline} />}
+      title={
+        <AdminHeadline
+          page="Wallet"
+          eyebrow="Admin Wallet & Billing"
+          {...headline}
+        />
+      }
+      action={
+        <Link className="daybook-link" to="/admin/users">
+          Review subscriptions <ArrowRight size={14} aria-hidden="true" />
+        </Link>
+      }
     >
       {failed ? (
-        <div role="alert">
-          Could not load the wallet.{" "}
+        <div role="alert" className="daybook-empty">
+          <h2>Could not load the wallet</h2>
           <button
+            type="button"
             className="daybook-link"
             onClick={() => setRetry(retry + 1)}
           >
@@ -161,44 +175,86 @@ export default function Wallet() {
         <AdminSkeleton noun="wallet" rows={3} />
       ) : (
         <>
-          <Link className="daybook-link -ml-1.5 justify-self-start" to="/admin/users">
-            Review subscriptions
-          </Link>
-          <section className="flex flex-wrap items-center justify-between gap-5 border-t-2 border-[#14263f] pt-4">
-            <div>
-              <h2 className="flex items-center gap-2 text-lg font-bold tracking-tight text-[#14263f]">
-                <QrCode size={18} aria-hidden="true" /> GCash receiving account
-              </h2>
-              <p className="mb-4 mt-1 text-slate-600">
-                {wallet.receiver?.account_name ||
-                  "Set up the account suppliers will pay."}
+          {/* Hero Balance + GCash Setup Bento */}
+          <div className="daybook-columns">
+            <section className="studio-card studio-card--hero flex flex-col justify-between gap-5">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-semibold uppercase tracking-wider text-slate-300">
+                  Collected Subscriptions
+                </span>
+                <span className="studio-chip studio-chip--gold-dark">
+                  {payments} {payments === 1 ? "payment" : "payments"}
+                </span>
+              </div>
+              <div className="font-['Manrope','Inter',sans-serif] text-4xl font-extrabold tracking-tight text-[#ffc52f] tabular-nums">
+                {pesos.format(Number(wallet.summary.collected || 0))}
+              </div>
+              <p className="text-sm text-slate-300">
+                Total confirmed from supplier subscription plans verified by an
+                administrator.
               </p>
-              <button
-                type="button"
-                className="daybook-primary"
-                onClick={() => setEditing(true)}
-              >
-                {wallet.receiver ? "Change receiving account" : "Set up GCash QR"}
-              </button>
+            </section>
+
+            <section className="studio-card flex flex-wrap items-center justify-between gap-5">
+              <div className="min-w-0 flex-1">
+                <div className="mb-2 flex items-center gap-2">
+                  <span className="grid h-8 w-8 place-items-center rounded-xl bg-amber-50 text-amber-700">
+                    <QrCode size={16} aria-hidden="true" />
+                  </span>
+                  <h2 className="text-base font-extrabold tracking-tight text-[#101b30]">
+                    GCash receiving account
+                  </h2>
+                  <span
+                    className={`studio-chip ${
+                      wallet.receiver
+                        ? "studio-chip--green"
+                        : "studio-chip--gold"
+                    }`}
+                  >
+                    {wallet.receiver ? "Configured" : "Not set"}
+                  </span>
+                </div>
+                <p className="mb-4 text-sm text-slate-600">
+                  {wallet.receiver?.account_name
+                    ? `Receiving as ${wallet.receiver.account_name}`
+                    : "Upload your GCash QR so suppliers can pay subscription fees directly."}
+                </p>
+                <button
+                  type="button"
+                  className="daybook-primary"
+                  onClick={() => setEditing(true)}
+                >
+                  {wallet.receiver
+                    ? "Change receiving account"
+                    : "Set up GCash QR"}
+                </button>
+              </div>
+              {wallet.receiver && (
+                <a
+                  href={apiAssetUrl(wallet.receiver.qr_url)}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="shrink-0 overflow-hidden rounded-2xl border border-slate-200 bg-white p-2 shadow-sm"
+                >
+                  <img
+                    className="h-28 w-28 object-contain"
+                    alt="View receiving QR at full size"
+                    src={apiAssetUrl(wallet.receiver.qr_url)}
+                  />
+                </a>
+              )}
+            </section>
+          </div>
+
+          <section className="studio-card">
+            <div className="mb-5 flex items-center justify-between gap-2">
+              <h2 className="text-lg font-extrabold tracking-tight text-[#101b30]">
+                Confirmed payments
+              </h2>
+              <span className="studio-chip studio-chip--slate">
+                {wallet.data.length} shown
+              </span>
             </div>
-            {wallet.receiver && (
-              <a
-                href={apiAssetUrl(wallet.receiver.qr_url)}
-                target="_blank"
-                rel="noreferrer"
-              >
-                <img
-                  className="h-28 w-28 object-contain"
-                  alt="View receiving QR at full size"
-                  src={apiAssetUrl(wallet.receiver.qr_url)}
-                />
-              </a>
-            )}
-          </section>
-          <section>
-            <h2 className="mb-5 text-xl font-bold tracking-tight text-[#14263f]">
-              Confirmed payments
-            </h2>
             {wallet.data.length ? (
               <AdminEntries
                 records={wallet.data.map((row) => ({
@@ -220,7 +276,7 @@ export default function Wallet() {
                     </>
                   ),
                   state: (
-                    <strong className="text-lg tabular-nums text-[#14263f]">
+                    <strong className="text-base tabular-nums text-[#101b30]">
                       {pesos.format(row.amount)}
                     </strong>
                   ),
@@ -228,6 +284,9 @@ export default function Wallet() {
               />
             ) : (
               <div className="daybook-empty">
+                <span className="grid h-11 w-11 place-items-center rounded-2xl bg-slate-100 text-slate-600">
+                  <Receipt size={20} aria-hidden="true" />
+                </span>
                 <h2>No confirmed payments yet</h2>
                 <p>
                   Payments appear here when an admin confirms a supplier’s
@@ -257,6 +316,7 @@ export default function Wallet() {
               </div>
             )}
           </section>
+
           {editing && (
             <ReceiverDialog
               receiver={wallet.receiver}

@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+import { ArrowRight, BarChart3, Layers } from "lucide-react";
 import { getReports, getStats } from "../../api/admin";
 import { AdminHeadline } from "../../components/AdminRecords";
 import WorkspacePage from "../../components/WorkspacePage";
@@ -20,41 +21,54 @@ function headline(stats) {
   if (!rentals) return { lead: "No rentals", accent: "to report yet." };
   return {
     lead: `${formatNumber(rentals)} ${rentals === 1 ? "rental" : "rentals"},`,
-    accent: pending ? `${formatNumber(pending)} still waiting.` : "none waiting.",
+    accent: pending
+      ? `${formatNumber(pending)} still waiting.`
+      : "none waiting.",
   };
 }
 
-function RentalBreakdown({ title, rows, empty, action, showShare }) {
+function RentalBreakdown({ title, icon: Icon, rows, empty, action, showShare }) {
   const maxCount = Math.max(1, ...rows.map(({ count }) => count));
   const total = rows.reduce((sum, { count }) => sum + count, 0);
 
   return (
-    <section className="min-w-0">
-      <h2 className="daybook-heading">{title}</h2>
+    <section className="studio-card min-w-0">
+      <div className="mb-4 flex items-center justify-between gap-3">
+        <h2 className="flex items-center gap-2 text-base font-extrabold tracking-tight text-[#101b30]">
+          <span className="grid h-8 w-8 place-items-center rounded-xl bg-amber-50 text-amber-700">
+            <Icon size={16} aria-hidden="true" />
+          </span>
+          {title}
+        </h2>
+        <span className="studio-chip studio-chip--slate">
+          {rows.length} {rows.length === 1 ? "entry" : "entries"}
+        </span>
+      </div>
+
       {rows.length === 0 ? (
-        <div className="py-6 text-slate-600">
+        <div className="daybook-empty">
           <p>{empty}</p>
           {action}
         </div>
       ) : (
-        <ol>
+        <ol className="divide-y divide-slate-100">
           {rows.map(({ label, count }, index) => (
-            <li
-              key={`${label}-${index}`}
-              className="border-b border-[#e6e0d5] py-4"
-            >
+            <li key={`${label}-${index}`} className="py-3.5 first:pt-1 last:pb-1">
               <div className="mb-2 flex items-baseline justify-between gap-4">
-                <span className="font-semibold text-[#14263f] [overflow-wrap:anywhere]">
+                <span className="font-semibold text-[#101b30] [overflow-wrap:anywhere]">
                   {label}
                 </span>
-                <span className="shrink-0 text-sm tabular-nums text-slate-600">
+                <span className="shrink-0 text-xs font-semibold tabular-nums text-slate-600">
                   {formatNumber(count)} {count === 1 ? "rental" : "rentals"}
-                  {showShare && `, ${Math.round((count / total) * 100)}%`}
+                  {showShare && ` · ${Math.round((count / total) * 100)}%`}
                 </span>
               </div>
-              <div aria-hidden="true" className="h-2 rounded-full bg-[#eee8dc]">
+              <div
+                aria-hidden="true"
+                className="h-2.5 overflow-hidden rounded-full bg-slate-100"
+              >
                 <div
-                  className="admin-bar h-full rounded-full bg-[#14263f]"
+                  className="admin-bar h-full rounded-full bg-gradient-to-r from-[#101b30] to-[#233f91]"
                   style={{ width: `${(count / maxCount) * 100}%` }}
                 />
               </div>
@@ -110,7 +124,13 @@ export default function Reports() {
 
   return (
     <WorkspacePage
-      title={<AdminHeadline page="Reports" {...headline(stats)} />}
+      title={
+        <AdminHeadline
+          page="Reports"
+          eyebrow="Analytics & Performance"
+          {...headline(stats)}
+        />
+      }
     >
       {failed ? (
         <div role="alert" className="daybook-empty">
@@ -138,22 +158,24 @@ export default function Reports() {
             <div className="daybook-columns">
               <RentalBreakdown
                 title="Most rented listings"
+                icon={BarChart3}
                 rows={topProducts}
                 empty="Listings will appear here once they receive bookings."
                 action={
                   <Link to="/admin/products" className="daybook-link">
-                    View listings
+                    View listings <ArrowRight size={14} aria-hidden="true" />
                   </Link>
                 }
               />
               <RentalBreakdown
                 title="Rentals by category"
+                icon={Layers}
                 rows={byCategory}
                 showShare
                 empty="Category counts will appear once bookings are recorded."
                 action={
                   <Link to="/admin/rentals" className="daybook-link">
-                    View rentals
+                    View rentals <ArrowRight size={14} aria-hidden="true" />
                   </Link>
                 }
               />
