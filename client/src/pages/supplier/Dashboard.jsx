@@ -833,13 +833,12 @@ export default function SupplierDashboard() {
               Operations &amp; Performance
             </h2>
             <span className="text-[10px] font-mono font-bold text-gray-400 tracking-widest uppercase ml-2 hidden sm:inline">
-              Top performing equipment and Roxas pickup location
+              Top performing equipment in Roxas
             </span>
           </div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-            {/* ── Left: Top Earning Equipment Chart ── */}
-            <div className="lg:col-span-7 bg-white border border-gray-200/90 rounded-2xl p-6 shadow-xs">
+          {/* ── Top Earning Equipment Chart ── */}
+          <div className="studio-card">
               <div className="flex items-center justify-between mb-5">
                 <div>
                   <h3 className="font-bold text-sm text-gray-900 flex items-center gap-2">
@@ -926,97 +925,6 @@ export default function SupplierDashboard() {
                   </p>
                 </div>
               )}
-            </div>
-
-            {/* ── Right: Business & Pickup Location Card ── */}
-            <div className="lg:col-span-5 bg-white border border-gray-200/90 rounded-2xl p-6 shadow-xs flex flex-col justify-between">
-              <div>
-                <div className="flex items-center justify-between mb-4">
-                  <div className="flex items-center gap-2.5">
-                    <div className="w-10 h-10 rounded-xl bg-amber-50 text-amber-700 flex items-center justify-center flex-shrink-0">
-                      <MapPin className="w-5 h-5" />
-                    </div>
-                    <div>
-                      <h3 className="font-bold text-sm text-gray-900">
-                        Roxas Pickup Hub
-                      </h3>
-                      <p className="text-[11px] text-gray-500">
-                        Equipment pickup spot for local renters
-                      </p>
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => setShowLocationModal(true)}
-                    className="text-xs font-semibold text-blue-700 hover:text-blue-800 bg-blue-50 hover:bg-blue-100 px-3 py-1.5 rounded-xl transition cursor-pointer"
-                  >
-                    Update Location
-                  </button>
-                </div>
-
-                <div className="bg-[#f5f0e8]/80 border border-amber-200/70 rounded-xl p-4 space-y-2.5">
-                  <div className="flex items-center gap-2">
-                    <span className="text-[11px] font-bold bg-[#0f1729] text-white px-2.5 py-0.5 rounded-md">
-                      Brgy. {user?.barangay || "San Aquilino"}
-                    </span>
-                    <span className="text-xs font-medium text-gray-600">
-                      Roxas, Oriental Mindoro
-                    </span>
-                  </div>
-
-                  <div className="flex items-start gap-2 pt-1">
-                    <MapPin className="w-4 h-4 text-amber-700 mt-0.5 flex-shrink-0" />
-                    <span className="text-xs font-semibold text-gray-800 leading-snug line-clamp-2">
-                      {user?.address ||
-                        "Brgy. San Aquilino, Roxas, Oriental Mindoro"}
-                    </span>
-                  </div>
-
-                  <div className="flex items-center justify-between text-[11px] text-gray-500 pt-2 border-t border-amber-200/60">
-                    <span>
-                      GPS:{" "}
-                      <strong className="font-mono text-gray-800">
-                        {user?.latitude && user?.longitude
-                          ? `${Number(user.latitude).toFixed(4)}, ${Number(user.longitude).toFixed(4)}`
-                          : "12.5967, 121.4841"}
-                      </strong>
-                    </span>
-                    <span className="text-emerald-700 font-semibold flex items-center gap-1">
-                      <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />{" "}
-                      Auto-syncs listings
-                    </span>
-                  </div>
-                </div>
-              </div>
-
-              <div className="mt-5 pt-4 border-t border-gray-100 grid grid-cols-2 gap-3">
-                <Link
-                  to="/supplier/products"
-                  className="p-3 rounded-xl bg-gray-50 hover:bg-blue-50 border border-gray-200/80 hover:border-blue-200 text-center transition group"
-                >
-                  <Package className="w-5 h-5 text-gray-400 group-hover:text-blue-600 mx-auto mb-1" />
-                  <div className="text-xs font-bold text-gray-800">
-                    Manage Listings
-                  </div>
-                  <div className="text-[10px] text-gray-400">
-                    {metrics.totalListings} items active
-                  </div>
-                </Link>
-
-                <Link
-                  to="/supplier/rentals"
-                  className="p-3 rounded-xl bg-gray-50 hover:bg-amber-50 border border-gray-200/80 hover:border-amber-200 text-center transition group"
-                >
-                  <Clock className="w-5 h-5 text-gray-400 group-hover:text-amber-600 mx-auto mb-1" />
-                  <div className="text-xs font-bold text-gray-800">
-                    Rental Requests
-                  </div>
-                  <div className="text-[10px] text-gray-400">
-                    {metrics.pending} awaiting reply
-                  </div>
-                </Link>
-              </div>
-            </div>
           </div>
         </section>
       </div>
