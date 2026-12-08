@@ -137,7 +137,9 @@ export default function CustomerDashboard() {
     <div className="ledger-dashboard">
       <div className="ledger-content">
         <LedgerOverview
+          eyebrow="Renter workspace"
           title="Renter Overview"
+          subtitle="Track your active bookings, upcoming pickups, and rental history."
           loading={loading}
           action={{ to: "/browse", label: "Browse rentals" }}
           groups={[
@@ -159,15 +161,17 @@ export default function CustomerDashboard() {
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-gray-100">
             <div>
               <div className="flex items-center gap-2 mb-1">
-                <h2 className="text-lg font-extrabold text-gray-900 tracking-tight">
+                <h2 className="text-lg font-extrabold text-[#101b30] tracking-tight">
                   Your rentals
                 </h2>
               </div>
-              <div className="text-[10px] font-mono font-bold text-gray-400 tracking-widest uppercase">
-                {filteredRentals.length} AGREEMENTS IN VIEW
+              <div className="text-[11px] font-semibold text-[#5c687e]">
+                {filteredRentals.length}{" "}
+                {filteredRentals.length === 1 ? "agreement" : "agreements"} in
+                view
               </div>
             </div>
-            <div className="flex items-center gap-1 bg-gray-100/80 p-1 rounded-xl self-start sm:self-auto overflow-x-auto max-w-full">
+            <div className="flex items-center gap-1 bg-[#f1f3f7] p-1 rounded-full self-start sm:self-auto overflow-x-auto max-w-full border border-[#101b30]/5">
               {["All", "Active", "Pending", "Completed", "Overdue"].map(
                 (tab) => (
                   <button

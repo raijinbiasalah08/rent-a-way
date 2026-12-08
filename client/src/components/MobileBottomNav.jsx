@@ -155,7 +155,7 @@ export default function MobileBottomNav({ workspaceRole }) {
                   to={rolePath(to)}
                   onClick={() => setMoreOpen(false)}
                   aria-current={pathname === rolePath(to) ? "page" : undefined}
-                  className={`flex min-h-12 min-w-0 items-center gap-2 rounded-xl px-3 py-2 text-xs font-semibold transition hover:bg-blue-50 hover:text-[#1e3a8a] ${pathname === rolePath(to) ? "bg-blue-50 text-[#1e3a8a]" : "bg-slate-50 text-slate-700"}`}
+                  className={`flex min-h-12 min-w-0 items-center gap-2 rounded-2xl px-3.5 py-2 text-xs font-semibold transition ${pathname === rolePath(to) ? "bg-[#101b30] text-white shadow-sm" : "bg-[#f6f7f9] text-[#101b30] hover:bg-[#edf0f5]"}`}
                 >
                   <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
                   <span className="truncate">{label}</span>
@@ -180,14 +180,14 @@ export default function MobileBottomNav({ workspaceRole }) {
               end
               aria-label={label}
               className={({ isActive }) =>
-                `relative flex min-w-0 flex-col items-center justify-center gap-1 px-1 text-[10px] font-semibold transition-colors ${isActive ? "text-[#1e3a8a]" : "text-slate-500 hover:text-slate-900"}`
+                `relative flex min-w-0 flex-col items-center justify-center gap-1 px-1 text-[10px] font-bold transition-colors ${isActive ? "text-[#101b30]" : "text-slate-500 hover:text-[#101b30]"}`
               }
             >
               {({ isActive }) => (
                 <>
                   <span
                     aria-hidden="true"
-                    className={`absolute top-0 h-0.5 w-8 origin-center rounded-full bg-amber-400 transition-transform duration-200 ease-out ${isActive ? "scale-x-100" : "scale-x-0"}`}
+                    className={`absolute top-0 h-[3px] w-9 origin-center rounded-full bg-[#ffc52f] transition-transform duration-200 ease-out ${isActive ? "scale-x-100" : "scale-x-0"}`}
                   />
                   <Icon
                     className={`h-5 w-5 shrink-0 transition-transform duration-200 ease-out ${isActive ? "-translate-y-0.5 stroke-[2.4]" : "stroke-[1.8]"}`}
@@ -207,10 +207,10 @@ export default function MobileBottomNav({ workspaceRole }) {
               aria-expanded={moreOpen}
               aria-controls="mobile-more-navigation"
               onClick={() => setMoreOpen((open) => !open)}
-              className={`relative flex min-w-0 flex-col items-center justify-center gap-1 px-1 text-[10px] font-semibold transition-colors ${moreOpen || moreActive ? "text-[#1e3a8a]" : "text-slate-500 hover:text-slate-900"}`}
+              className={`relative flex min-w-0 flex-col items-center justify-center gap-1 px-1 text-[10px] font-bold transition-colors ${moreOpen || moreActive ? "text-[#101b30]" : "text-slate-500 hover:text-[#101b30]"}`}
             >
               {(moreOpen || moreActive) && (
-                <span className="absolute top-0 h-0.5 w-8 rounded-full bg-amber-400" />
+                <span className="absolute top-0 h-[3px] w-9 rounded-full bg-[#ffc52f]" />
               )}
               <CircleEllipsis className="h-5 w-5 shrink-0" aria-hidden="true" />
               <span className="max-w-full truncate leading-none">More</span>

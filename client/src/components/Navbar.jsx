@@ -20,6 +20,7 @@ import { getCategories } from "../api/products";
 import { useSocket } from "../context/SocketContext";
 import { apiAssetUrl } from "../config";
 import { AdminSwitcher } from "./AdminNavigation";
+import WorkspaceNavigation from "./WorkspaceNavigation";
 import InstallAppDialog from "./InstallAppDialog";
 
 const CATEGORIES = [
@@ -255,7 +256,7 @@ export default function Navbar({ workspaceRole }) {
     <nav
       className={
         workspaceRole
-          ? "ledger-header sticky top-0 z-50 text-white"
+          ? "ledger-header sticky top-0 z-50"
           : "public-studio-header sticky top-0 z-50"
       }
       onKeyDown={(event) => {
@@ -283,6 +284,8 @@ export default function Navbar({ workspaceRole }) {
         >
           {workspaceRole === "admin" ? (
             <AdminSwitcher />
+          ) : workspaceRole ? (
+            <WorkspaceNavigation role={workspaceRole} />
           ) : (
             <>
           {/* Logo */}
@@ -293,89 +296,43 @@ export default function Navbar({ workspaceRole }) {
             <img
               src="/logo.png"
               alt="Rent-A-Way Logo"
-              className={`${workspaceRole ? "w-12 h-12" : "w-10 h-10"} object-contain drop-shadow-sm group-hover:scale-105 transition-transform`}
+              className="w-10 h-10 object-contain drop-shadow-sm group-hover:scale-105 transition-transform"
             />
 
             <div className="leading-none">
-              <div
-                className={
-                  workspaceRole
-                    ? "font-bold text-white text-base tracking-tight"
-                    : "font-extrabold text-[#101b30] text-base tracking-tight"
-                }
-              >
+              <div className="font-extrabold text-[#101b30] text-base tracking-tight">
                 Rent-A-Way
               </div>
               <div className="sr-only">Find Better Ways to Save</div>
             </div>
           </Link>
 
-          {workspaceRole && (
-            <span className="ledger-role-label">
-              {workspaceRole === "customer"
-                ? "Renter"
-                : workspaceRole === "supplier"
-                  ? "Supplier"
-                  : "Admin"}{" "}
-              workspace
-            </span>
-          )}
-          <div
-            className={
-              workspaceRole
-                ? "ledger-public-links hidden lg:flex"
-                : "public-pill-nav hidden lg:inline-flex items-center"
-            }
-          >
+          <div className="public-pill-nav hidden lg:inline-flex items-center">
             <Link
               to="/browse"
               aria-current={pathname === "/browse" ? "page" : undefined}
-              className={
-                workspaceRole
-                  ? pathname === "/browse"
-                    ? "text-amber-300"
-                    : "text-slate-200 hover:text-white"
-                  : `public-pill-link ${pathname === "/browse" ? "is-active" : ""}`
-              }
+              className={`public-pill-link ${pathname === "/browse" ? "is-active" : ""}`}
             >
               Browse rentals
             </Link>
             <Link
               to="/map"
               aria-current={pathname === "/map" ? "page" : undefined}
-              className={
-                workspaceRole
-                  ? pathname === "/map"
-                    ? "text-amber-300"
-                    : "text-slate-200 hover:text-white"
-                  : `public-pill-link ${pathname === "/map" ? "is-active" : ""}`
-              }
+              className={`public-pill-link ${pathname === "/map" ? "is-active" : ""}`}
             >
               Roxas map
             </Link>
             <Link
               to="/how-it-works"
               aria-current={guideActive ? "page" : undefined}
-              className={
-                workspaceRole
-                  ? guideActive
-                    ? "text-amber-300"
-                    : "text-slate-200 hover:text-white"
-                  : `public-pill-link ${guideActive ? "is-active" : ""}`
-              }
+              className={`public-pill-link ${guideActive ? "is-active" : ""}`}
             >
               How it works
             </Link>
             <Link
               to="/community"
               aria-current={communityActive ? "page" : undefined}
-              className={
-                workspaceRole
-                  ? communityActive
-                    ? "text-amber-300"
-                    : "text-slate-200 hover:text-white"
-                  : `public-pill-link ${communityActive ? "is-active" : ""}`
-              }
+              className={`public-pill-link ${communityActive ? "is-active" : ""}`}
             >
               Community
             </Link>
@@ -385,11 +342,7 @@ export default function Navbar({ workspaceRole }) {
                 onClick={handleInstallClick}
                 aria-label="Install Rent-A-Way"
                 title="Install Rent-A-Way"
-                className={
-                  workspaceRole
-                    ? "p-2 text-slate-300 hover:text-white"
-                    : "public-pill-install"
-                }
+                className="public-pill-install"
               >
                 <Download size={16} />
               </button>
@@ -402,18 +355,23 @@ export default function Navbar({ workspaceRole }) {
           <div
             className={
               workspaceRole
-                ? "ledger-account-tools flex items-center gap-1 sm:gap-3"
-                : "hidden lg:flex items-center gap-3"
+                ? "ledger-account-tools flex items-center gap-1.5 sm:gap-2.5"
+                : "hidden lg:flex items-center gap-2.5"
             }
           >
             {user && user.role === "customer" && (
               <Link
                 to="/customer/favorites"
-                className="text-gray-300 hover:text-white transition p-2 relative"
+                className={
+                  workspaceRole
+                    ? "transition p-2 relative"
+                    : "public-icon-pill relative"
+                }
+                aria-label="Favorites"
                 title="Favorites"
               >
                 <svg
-                  className="w-5 h-5 text-gray-300 hover:text-red-400 transition"
+                  className="w-4 h-4 hover:text-rose-500 transition"
                   viewBox="0 0 24 24"
                   fill="none"
                   stroke="currentColor"
@@ -560,7 +518,7 @@ export default function Navbar({ workspaceRole }) {
                     aria-label="Account menu"
                     className={
                       workspaceRole
-                        ? "flex items-center gap-2 bg-[#1a2744] hover:bg-[#1e2f50] border border-[#2a3a5c] px-3 py-1.5 rounded-full transition"
+                        ? "flex items-center gap-2 border border-[#101b30]/10 bg-white/95 hover:bg-white px-3 py-1.5 rounded-full transition"
                         : "public-account-pill"
                     }
                   >
@@ -578,14 +536,14 @@ export default function Navbar({ workspaceRole }) {
                     <span
                       className={
                         workspaceRole
-                          ? "hidden text-sm font-medium text-gray-200 sm:inline"
+                          ? "hidden text-sm font-bold text-[#101b30] sm:inline"
                           : "text-sm font-bold text-[#101b30]"
                       }
                     >
                       {user.name?.split(" ")[0]}
                     </span>
                     <ChevronDown
-                      className={`w-3.5 h-3.5 ${workspaceRole ? "text-gray-400" : "text-slate-500"} transition-transform ${profileOpen ? "rotate-180" : ""}`}
+                      className={`w-3.5 h-3.5 text-slate-500 transition-transform ${profileOpen ? "rotate-180" : ""}`}
                     />
                   </button>
 
@@ -635,7 +593,7 @@ export default function Navbar({ workspaceRole }) {
                         )}
                       </div>
 
-                      {workspaceRole === "admin" && (
+                      {workspaceRole && (
                         <div className="py-1 border-t border-gray-100">
                           {[
                             ["/browse", "Browse rentals"],
@@ -646,6 +604,7 @@ export default function Navbar({ workspaceRole }) {
                             <Link
                               key={to}
                               to={to}
+                              onClick={() => setProfileOpen(false)}
                               className="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 hover:text-[#1e3a8a] transition"
                             >
                               {label}

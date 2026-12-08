@@ -158,6 +158,7 @@ export default function Favorites() {
   const matches = favorites.filter((item) => matchesListing(item, query));
   return (
     <WorkspacePage
+      eyebrow="Renter workspace"
       title="Saved gear"
       description="Compare your saved rentals and check their availability."
       action={

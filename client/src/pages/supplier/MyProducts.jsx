@@ -87,6 +87,7 @@ export default function MyProducts() {
   const matches = products.filter((item) => matchesListing(item, query));
   return (
     <WorkspacePage
+      eyebrow="Supplier workspace"
       title="Inventory"
       description="Manage your listings, availability, and daily rates."
       action={

@@ -10,7 +10,6 @@ import {
 import RouteMotion from "./components/RouteMotion";
 import OpeningAnimation from "./components/OpeningAnimation";
 import Navbar from "./components/Navbar";
-import WorkspaceNavigation from "./components/WorkspaceNavigation";
 import { AdminRail } from "./components/AdminNavigation";
 import "./workspace-ledger.css";
 import "./admin-premium.css";
@@ -120,7 +119,7 @@ function App() {
 
   return (
     <div
-      className={`flex min-h-screen flex-col ${workspaceRole === "admin" ? "admin-shell" : ""} ${showMobileNav ? "pb-[calc(4rem+env(safe-area-inset-bottom))] md:pb-0" : ""}`}
+      className={`flex min-h-screen flex-col ${workspaceRole ? "studio-shell" : ""} ${workspaceRole === "admin" ? "admin-shell" : ""} ${showMobileNav ? "pb-[calc(4rem+env(safe-area-inset-bottom))] md:pb-0" : ""}`}
     >
       <OpeningAnimation pathname={pathname} />
       <a
@@ -132,9 +131,6 @@ function App() {
       {workspaceRole === "admin" && <AdminRail />}
       <div className={workspaceRole ? "sticky top-0 z-50" : "contents"}>
         <Navbar workspaceRole={workspaceRole} />
-        {workspaceRole && workspaceRole !== "admin" && (
-          <WorkspaceNavigation role={workspaceRole} />
-        )}
       </div>
       <main
         ref={content}

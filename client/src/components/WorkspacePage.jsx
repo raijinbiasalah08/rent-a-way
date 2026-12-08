@@ -1,13 +1,18 @@
-export default function WorkspacePage({ title, description, action, children }) {
+export default function WorkspacePage({
+  eyebrow,
+  title,
+  description,
+  action,
+  children,
+}) {
   return (
     <div className="ledger-content">
-      <header className="flex flex-wrap items-center justify-between gap-4">
+      <header className="workspace-page-head flex flex-wrap items-end justify-between gap-4">
         <div className="min-w-0">
-          <h1 className="break-words text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
-            {title}
-          </h1>
+          {eyebrow && <span className="ledger-eyebrow">{eyebrow}</span>}
+          <h1 className="break-words">{title}</h1>
           {description && (
-            <p className="mt-1.5 max-w-2xl text-sm leading-relaxed text-slate-600">
+            <p className="mt-1.5 max-w-2xl text-sm leading-relaxed text-[#5c687e]">
               {description}
             </p>
           )}
@@ -21,12 +26,14 @@ export default function WorkspacePage({ title, description, action, children }) 
 
 export function WorkspaceEmpty({ icon: Icon, title, children }) {
   return (
-    <div className="grid justify-items-center gap-2 px-4 py-10 text-center sm:py-12">
-      <span className="mb-1 grid h-10 w-10 place-items-center rounded-xl bg-slate-100 text-slate-600">
-        <Icon size={20} aria-hidden="true" />
+    <div className="grid justify-items-center gap-2 px-4 py-12 text-center sm:py-14">
+      <span className="mb-1 grid h-12 w-12 place-items-center rounded-2xl bg-[#fff7e0] text-[#966200] border border-[#f5d57a]/60">
+        <Icon size={22} aria-hidden="true" />
       </span>
-      <h2 className="text-sm font-semibold text-slate-900">{title}</h2>
-      <div className="max-w-sm text-sm leading-relaxed text-slate-600">
+      <h2 className="text-base font-extrabold tracking-tight text-[#101b30]">
+        {title}
+      </h2>
+      <div className="max-w-sm text-sm leading-relaxed text-[#5c687e]">
         {children}
       </div>
     </div>

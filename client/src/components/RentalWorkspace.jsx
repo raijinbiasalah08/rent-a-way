@@ -152,6 +152,7 @@ export default function RentalWorkspace() {
       };
   return (
     <WorkspacePage
+      eyebrow={customer ? "Renter workspace" : "Supplier workspace"}
       title={customer ? "My rentals" : "Rental requests"}
       description={
         customer
@@ -189,7 +190,7 @@ export default function RentalWorkspace() {
           </select>
         </label>
         <div
-          className="hidden flex-wrap gap-1 border-b border-slate-200 p-3 sm:flex"
+          className="hidden flex-wrap gap-1.5 border-b border-slate-100 bg-[#f7f8fa]/70 p-3 sm:flex"
           role="group"
           aria-label="Filter rentals by status"
         >
@@ -201,7 +202,7 @@ export default function RentalWorkspace() {
                 setTab(t);
               }}
               aria-pressed={tab === t}
-              className={`min-h-11 shrink-0 rounded-lg border px-3 py-2 text-xs font-semibold capitalize transition-colors ${tab === t ? "bg-[#14263f] border-[#14263f] text-white shadow-sm" : "bg-transparent border-transparent text-slate-600 hover:border-blue-300"}`}
+              className={`min-h-9 shrink-0 rounded-full border px-3.5 py-1.5 text-xs font-bold capitalize transition-colors ${tab === t ? "bg-[#101b30] border-[#101b30] text-white shadow-sm" : "bg-white/80 border-[#101b30]/10 text-[#5c687e] hover:bg-white hover:text-[#101b30]"}`}
             >
               {t}
             </button>

@@ -302,7 +302,9 @@ export default function SupplierDashboard() {
     <div className="ledger-dashboard">
       <div className="ledger-content">
         <LedgerOverview
+          eyebrow="Supplier workspace"
           title="Supplier Overview"
+          subtitle="Manage incoming rental requests, handovers, and your Roxas pickup spot."
           loading={loading}
           action={{ to: "/supplier/products/new", label: "Add equipment" }}
           groups={[
@@ -325,6 +327,7 @@ export default function SupplierDashboard() {
             className="ledger-text-action"
             onClick={() => setShowLocationModal(true)}
           >
+            <MapPin size={15} aria-hidden="true" />
             Edit pickup location
           </button>
         </LedgerOverview>
@@ -332,16 +335,16 @@ export default function SupplierDashboard() {
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
               <div className="flex items-baseline gap-2.5">
-                <h2 className="text-lg font-extrabold text-gray-900 tracking-tight">
+                <h2 className="text-lg font-extrabold text-[#101b30] tracking-tight">
                   Rental Requests &amp; Active Bookings
                 </h2>
               </div>
-              <p className="text-xs text-gray-500 mt-0.5">
+              <p className="text-xs text-[#5c687e] mt-0.5">
                 {filteredRentals.length} bookings &amp; customer requests in
                 view
               </p>
             </div>
-            <div className="inline-flex p-1 bg-white border border-gray-200/90 rounded-xl text-xs font-semibold text-gray-600 shadow-2xs self-start sm:self-auto overflow-x-auto max-w-full">
+            <div className="inline-flex items-center gap-1 p-1 bg-white/95 border border-[#101b30]/10 rounded-full text-xs font-semibold text-gray-600 shadow-2xs self-start sm:self-auto overflow-x-auto max-w-full">
               {[
                 "All",
                 "Pending",
