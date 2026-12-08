@@ -424,8 +424,8 @@ router.put(
   validate(
     z.object({
       name: z.string().trim().min(2).max(100),
-      phone: z.string().max(30).optional(),
-      address: z.string().max(500).optional(),
+      phone: z.string().max(30).nullable().optional(),
+      address: z.string().max(500).nullable().optional(),
       barangay: z.string().nullable().optional(),
       latitude: z.number().nullable().optional(),
       longitude: z.number().nullable().optional(),

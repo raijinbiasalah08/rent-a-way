@@ -215,8 +215,8 @@ export default function SupplierDashboard() {
     setSavingLocation(true);
     try {
       const res = await updateProfile({
-        name: user?.name,
-        phone: user?.phone,
+        name: (user?.name || "").trim(),
+        ...(user?.phone != null ? { phone: String(user.phone) } : {}),
         barangay: editBarangay,
         address: editLocation.trim(),
         latitude: editCoords[0],
@@ -1193,7 +1193,9 @@ export default function SupplierDashboard() {
                     <div className="min-w-0">
                       <div className="text-xs font-bold text-[#101b30]">
                         {dbProducts.length > 0
-                          ? `Sync all ${dbProducts.length} active equipment listing${dbProducts.length === 1 ? "" : "s"}`
+                          ? dbProducts.length === 1
+                            ? "Sync 1 active equipment listing"
+                            : `Sync all ${dbProducts.length} active equipment listings`
                           : "Apply to future equipment listings"}
                       </div>
                       <p className="mt-0.5 text-[11px] text-slate-500">
