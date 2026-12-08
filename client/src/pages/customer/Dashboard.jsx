@@ -27,6 +27,14 @@ const statusColors = {
 
 const RENTER_TABS = ["All", "Active", "Pending", "Completed", "Overdue"];
 
+const QUICK_RENTAL_CATEGORIES = [
+  { id: "Cameras", label: "Cameras" },
+  { id: "Camping", label: "Camping" },
+  { id: "Vehicles", label: "Vehicles" },
+  { id: "Event", label: "Events" },
+  { id: "Apartments", label: "Stays" },
+];
+
 export default function CustomerDashboard() {
   const { socket } = useSocket();
 
@@ -177,33 +185,61 @@ export default function CustomerDashboard() {
           className="grid gap-3.5"
         >
           <div className="studio-status-banner">
-            <div className="min-w-0">
-              <div className="mb-1.5 flex flex-wrap items-center gap-2">
-                <span className="studio-chip studio-chip--gold-dark">
+            <div className="min-w-0 flex-1">
+              <div className="mb-2 flex flex-wrap items-center gap-2">
+                <span className="studio-chip studio-chip--gold-dark inline-flex items-center gap-1.5">
+                  <MapPin size={11} aria-hidden="true" />
                   {metrics.active > 0
-                    ? `${metrics.active} active`
+                    ? `${metrics.active} active now`
                     : metrics.pending > 0
-                      ? `${metrics.pending} pending`
+                      ? `${metrics.pending} pending approval`
                       : "Roxas, Oriental Mindoro"}
                 </span>
-                <span className="text-xs font-semibold text-slate-300">
+                <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.08em] text-slate-300/90">
+                  <span
+                    className={`h-1.5 w-1.5 rounded-full ${
+                      metrics.active > 0
+                        ? "bg-emerald-400"
+                        : metrics.pending > 0
+                          ? "bg-[#ffc52f]"
+                          : "bg-sky-400"
+                    }`}
+                  />
                   Booking Status
                 </span>
               </div>
-              <h2 className="text-lg font-extrabold tracking-tight text-white sm:text-xl">
+
+              <h2 className="text-xl font-extrabold tracking-tight text-white sm:text-2xl">
                 {metrics.active > 0
                   ? `You have ${metrics.active} active ${metrics.active === 1 ? "booking" : "bookings"}`
                   : metrics.pending > 0
                     ? `${metrics.pending} booking ${metrics.pending === 1 ? "request" : "requests"} pending supplier review`
                     : "Find cameras, tents, vehicles & stays nearby"}
               </h2>
-              <p className="mt-0.5 text-xs leading-relaxed text-slate-300 sm:text-sm">
-                {metrics.total} total bookings · {metrics.completed} completed
-                rentals on Rent-A-Way.
+
+              <p className="mt-1.5 max-w-xl text-xs leading-relaxed text-slate-300 sm:text-sm">
+                {metrics.total > 0
+                  ? `${metrics.total} total ${metrics.total === 1 ? "booking" : "bookings"} · ${metrics.completed} completed ${metrics.completed === 1 ? "rental" : "rentals"} with verified local suppliers around Roxas.`
+                  : "Compare verified listings around Roxas, message suppliers directly, and pick up locally."}
               </p>
+
+              <div className="mt-3.5 flex flex-wrap items-center gap-1.5">
+                <span className="mr-1 text-[11px] font-semibold text-slate-400">
+                  Quick jump:
+                </span>
+                {QUICK_RENTAL_CATEGORIES.map((cat) => (
+                  <Link
+                    key={cat.id}
+                    to={`/browse?category=${encodeURIComponent(cat.id)}`}
+                    className="studio-banner-quick-chip"
+                  >
+                    {cat.label}
+                  </Link>
+                ))}
+              </div>
             </div>
 
-            <div className="shrink-0">
+            <div className="flex shrink-0 flex-col gap-2 sm:flex-row lg:flex-col">
               {metrics.active > 0 || metrics.pending > 0 ? (
                 <Link to="/customer/rentals" className="studio-gold-btn">
                   View my rentals <ArrowRight size={15} aria-hidden="true" />
@@ -213,6 +249,10 @@ export default function CustomerDashboard() {
                   Browse rentals <ArrowRight size={15} aria-hidden="true" />
                 </Link>
               )}
+              <Link to="/map" className="studio-ghost-btn-dark">
+                <Compass size={15} aria-hidden="true" />
+                Explore Roxas map
+              </Link>
             </div>
           </div>
 
