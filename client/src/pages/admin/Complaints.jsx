@@ -1,4 +1,14 @@
 import { useRef, useState } from "react";
+import { Link } from "react-router-dom";
+import {
+  AlertCircle,
+  ArrowRight,
+  CheckCircle2,
+  Flag,
+  MessageSquare,
+  Search as SearchIcon,
+  ShieldCheck,
+} from "lucide-react";
 import { updateComplaint } from "../../api/admin";
 import toast from "react-hot-toast";
 import usePagedList from "../../hooks/usePagedList";
@@ -19,6 +29,8 @@ const STATUS_TONES = {
   resolved: "green",
   dismissed: "grey",
 };
+
+const formatNumber = new Intl.NumberFormat("en-PH").format;
 
 export default function Complaints() {
   const [filter, setFilter] = useState("");
@@ -79,7 +91,7 @@ export default function Complaints() {
     counts?.total == null
       ? {}
       : !counts.total
-        ? { lead: "No complaints", accent: "yet." }
+        ? { lead: "Marketplace reports", accent: "all clear." }
         : open
           ? {
               lead: `${open} ${open === 1 ? "complaint" : "complaints"}`,
@@ -89,15 +101,95 @@ export default function Complaints() {
             ? { lead: `${investigating} under`, accent: "investigation." }
             : { lead: "Every complaint", accent: "is closed." };
 
+  const metricTiles = [
+    {
+      value: "",
+      label: "All reports",
+      count: counts?.total ?? 0,
+      tone: "bg-slate-100 text-slate-700",
+      icon: Flag,
+    },
+    {
+      value: "open",
+      label: "Open",
+      count: counts?.open ?? 0,
+      tone: "bg-rose-50 text-rose-700",
+      icon: AlertCircle,
+    },
+    {
+      value: "investigating",
+      label: "Investigating",
+      count: counts?.investigating ?? 0,
+      tone: "bg-amber-50 text-amber-700",
+      icon: SearchIcon,
+    },
+    {
+      value: "resolved",
+      label: "Resolved",
+      count: counts?.resolved ?? 0,
+      tone: "bg-emerald-50 text-emerald-700",
+      icon: CheckCircle2,
+    },
+  ];
+
   return (
     <AdminRecords
       title={<AdminHeadline page="Complaints" {...headline} />}
+      headerAction={
+        <Link to="/messages" className="daybook-link">
+          <MessageSquare size={14} aria-hidden="true" />
+          Open messages
+        </Link>
+      }
+      summary={
+        <div
+          className="studio-kpi-strip"
+          aria-label="Complaint status overview"
+        >
+          {metricTiles.map(({ value, label, count: tileCount, tone, icon: Icon }) => {
+            const active = filter === value;
+            return (
+              <button
+                key={label}
+                type="button"
+                onClick={() =>
+                  setFilter((prev) => (prev === value ? "" : value))
+                }
+                aria-pressed={active}
+                className={`studio-kpi-card studio-kpi-btn ${active ? "is-selected" : ""}`}
+              >
+                <div className="studio-kpi-head">
+                  <span className="studio-kpi-label">{label}</span>
+                  <span className={`studio-kpi-icon ${tone}`}>
+                    <Icon size={15} aria-hidden="true" />
+                  </span>
+                </div>
+                <div className="studio-kpi-value">
+                  {counts == null ? "…" : formatNumber(tileCount)}
+                </div>
+              </button>
+            );
+          })}
+        </div>
+      }
       noun="complaints"
       list={list}
       entry={entry}
       filtered={Boolean(filter)}
       onReset={() => setFilter("")}
-      emptyDescription="New reports from renters and suppliers will appear here."
+      emptyIcon={ShieldCheck}
+      emptyTitle="No open complaints"
+      emptyDescription="New reports filed by renters or suppliers will appear here for review and resolution."
+      emptyAction={
+        <div className="mt-1 flex flex-wrap justify-center gap-2">
+          <Link to="/messages" className="daybook-primary">
+            Open messages <ArrowRight size={14} aria-hidden="true" />
+          </Link>
+          <Link to="/admin/dashboard" className="daybook-link">
+            Back to overview
+          </Link>
+        </div>
+      }
       filters={
         <AdminChips
           label="Complaint status"

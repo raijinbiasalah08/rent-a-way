@@ -1,5 +1,12 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
+import {
+  ArrowRight,
+  CalendarDays,
+  CheckCircle2,
+  Clock,
+  Package,
+} from "lucide-react";
 import usePagedList from "../../hooks/usePagedList";
 import useAdminSummary from "../../hooks/useAdminSummary";
 import AdminRecords, {
@@ -12,6 +19,8 @@ import AdminRecords, {
 } from "../../components/AdminRecords";
 
 const DAY = 24 * 60 * 60 * 1000;
+const formatNumber = new Intl.NumberFormat("en-PH").format;
+
 function rentalDays(start, end) {
   const days = Math.round((new Date(end) - new Date(start)) / DAY) + 1;
   return Number.isFinite(days) && days > 0 ? days : null;
@@ -55,7 +64,8 @@ export function rentalEntry(r) {
 
 function headline(counts) {
   if (counts?.total == null) return {};
-  if (!counts.total) return { lead: "No rentals", accent: "yet." };
+  if (!counts.total)
+    return { lead: "Bookings & requests", accent: "ready to track." };
   const pending = counts.pending || 0;
   if (pending)
     return {
@@ -74,20 +84,91 @@ export default function Rentals() {
   const list = usePagedList("/admin/rentals", { search, status: statusFilter });
   const { counts } = useAdminSummary("rentals");
 
+  const metricTiles = [
+    {
+      value: "",
+      label: "All rentals",
+      count: counts?.total ?? 0,
+      tone: "bg-slate-100 text-slate-700",
+      icon: CalendarDays,
+    },
+    {
+      value: "pending",
+      label: "Pending",
+      count: counts?.pending ?? 0,
+      tone: "bg-amber-50 text-amber-700",
+      icon: Clock,
+    },
+    {
+      value: "active",
+      label: "Active",
+      count: counts?.active ?? 0,
+      tone: "bg-emerald-50 text-emerald-700",
+      icon: Package,
+    },
+    {
+      value: "completed",
+      label: "Completed",
+      count: counts?.completed ?? 0,
+      tone: "bg-blue-50 text-blue-800",
+      icon: CheckCircle2,
+    },
+  ];
+
   return (
     <AdminRecords
       title={<AdminHeadline page="Rentals" {...headline(counts)} />}
+      headerAction={
+        <Link to="/admin/products" className="daybook-link">
+          Review listings <ArrowRight size={14} aria-hidden="true" />
+        </Link>
+      }
+      summary={
+        <div className="studio-kpi-strip" aria-label="Rental status overview">
+          {metricTiles.map(({ value, label, count, tone, icon: Icon }) => {
+            const active = statusFilter === value;
+            return (
+              <button
+                key={label}
+                type="button"
+                onClick={() =>
+                  setStatusFilter((prev) => (prev === value ? "" : value))
+                }
+                aria-pressed={active}
+                className={`studio-kpi-card studio-kpi-btn ${active ? "is-selected" : ""}`}
+              >
+                <div className="studio-kpi-head">
+                  <span className="studio-kpi-label">{label}</span>
+                  <span className={`studio-kpi-icon ${tone}`}>
+                    <Icon size={15} aria-hidden="true" />
+                  </span>
+                </div>
+                <div className="studio-kpi-value">
+                  {counts == null ? "…" : formatNumber(count)}
+                </div>
+              </button>
+            );
+          })}
+        </div>
+      }
       noun="rentals"
       list={list}
       entry={rentalEntry}
       search={search}
       setSearch={setSearch}
       searchLabel="Search product, customer, or supplier"
-      emptyDescription="Rental requests will appear here when renters make a booking."
+      emptyIcon={CalendarDays}
+      emptyTitle="No rental bookings yet"
+      emptyDescription="Rental requests will appear here automatically as renters reserve items from local suppliers."
       emptyAction={
-        <Link to="/admin/products" className="daybook-link">
-          Review listings
-        </Link>
+        <div className="mt-1 flex flex-wrap justify-center gap-2">
+          <Link to="/admin/products" className="daybook-primary">
+            Review listings <ArrowRight size={14} aria-hidden="true" />
+          </Link>
+          <Link to="/admin/dashboard" className="daybook-link">
+            Back to overview
+          </Link>
+        </div>
       }
       filtered={Boolean(search || statusFilter)}
       onReset={() => {

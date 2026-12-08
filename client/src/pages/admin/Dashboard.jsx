@@ -2,8 +2,10 @@ import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import {
   ArrowRight,
+  BarChart3,
   CalendarDays,
   CheckCircle2,
+  Flag,
   MessageSquare,
   Package,
   QrCode,
@@ -103,6 +105,14 @@ export default function Dashboard() {
     [rentals, activeTab],
   );
 
+  const tabCounts = useMemo(() => {
+    const counts = {};
+    for (const tab of TABS) {
+      counts[tab] = rentals.filter((r) => isInTab(r.status, tab)).length;
+    }
+    return counts;
+  }, [rentals]);
+
   const userCounts = summary?.users || {};
   const productCounts = summary?.products || {};
   const openComplaints = Number(stats?.openComplaints || 0);
@@ -145,47 +155,45 @@ export default function Dashboard() {
         </p>
       )}
 
-      {/* Top 3-Card Bento Row */}
+      {/* Compact Marketplace Status Banner + 4-Tile KPI Strip */}
       <section
         aria-label="Marketplace summary"
         aria-busy={loading}
-        className="studio-bento-top"
+        className="grid gap-3.5"
       >
-        {/* Hero Readiness / Priority Card */}
-        <div className="studio-card studio-card--hero flex flex-col justify-between gap-4">
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-semibold text-slate-300">
-              {openComplaints > 0
-                ? "Needs Attention"
-                : needsQr
-                  ? "Setup Readiness"
-                  : "Marketplace Status"}
-            </span>
-            <span className="studio-chip studio-chip--gold-dark">
-              {openComplaints > 0
-                ? `${openComplaints} open`
-                : `${readiness}%`}
-            </span>
-          </div>
-
-          <div>
-            <h2 className="text-lg font-extrabold tracking-tight text-white">
+        <div className="studio-status-banner">
+          <div className="min-w-0">
+            <div className="mb-1.5 flex flex-wrap items-center gap-2">
+              <span className="studio-chip studio-chip--gold-dark">
+                {openComplaints > 0
+                  ? `${openComplaints} open ${openComplaints === 1 ? "issue" : "issues"}`
+                  : `${readiness}% ready`}
+              </span>
+              <span className="text-xs font-semibold text-slate-300">
+                {openComplaints > 0
+                  ? "Needs Attention"
+                  : needsQr
+                    ? "Setup Readiness"
+                    : "Marketplace Status"}
+              </span>
+            </div>
+            <h2 className="text-lg font-extrabold tracking-tight text-white sm:text-xl">
               {openComplaints > 0
                 ? `${openComplaints} open ${openComplaints === 1 ? "complaint" : "complaints"} to review`
                 : needsQr
-                  ? "Connect your GCash QR"
-                  : "All systems ready"}
+                  ? "Connect your GCash receiving QR"
+                  : "All systems ready across Roxas"}
             </h2>
-            <p className="mt-1 text-sm leading-relaxed text-slate-300">
+            <p className="mt-0.5 text-xs leading-relaxed text-slate-300 sm:text-sm">
               {openComplaints > 0
                 ? "Review user reports to keep the Roxas marketplace healthy."
                 : needsQr
                   ? "Final step so suppliers can pay for subscription plans directly."
-                  : `${formatNumber(activeRentals)} active rentals and ${formatNumber(pendingRentals)} pending requests right now.`}
+                  : `${formatNumber(activeRentals)} active rentals · ${formatNumber(pendingRentals)} pending requests right now.`}
             </p>
           </div>
 
-          <div>
+          <div className="shrink-0">
             {openComplaints > 0 ? (
               <Link to="/admin/complaints" className="studio-gold-btn">
                 Review complaints <ArrowRight size={15} aria-hidden="true" />
@@ -203,95 +211,135 @@ export default function Dashboard() {
           </div>
         </div>
 
-        {/* Community Size Bento Card */}
-        <Link
-          to="/admin/users"
-          className="studio-card flex flex-col justify-between gap-4 transition hover:-translate-y-0.5 hover:border-slate-300"
-        >
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-bold uppercase tracking-wider text-slate-500">
-              Community Size
-            </span>
-            <span className="grid h-9 w-9 place-items-center rounded-xl bg-blue-50 text-blue-800">
-              <Users size={17} aria-hidden="true" />
-            </span>
-          </div>
-          <div className="studio-metric-big">
-            {totalUsers == null ? "—" : formatNumber(Number(totalUsers))}
-          </div>
-          <div className="flex flex-wrap gap-1.5">
-            {userCounts.supplier != null && (
-              <span className="studio-chip studio-chip--blue">
-                {formatNumber(userCounts.supplier)} Suppliers
+        {/* 4-Card KPI Strip (4 cols desktop, 2x2 compact grid mobile) */}
+        <div className="studio-kpi-strip">
+          <Link to="/admin/users" className="studio-kpi-card">
+            <div className="studio-kpi-head">
+              <span className="studio-kpi-label">Community</span>
+              <span className="studio-kpi-icon bg-blue-50 text-blue-800">
+                <Users size={15} aria-hidden="true" />
               </span>
-            )}
-            {userCounts.customer != null && (
-              <span className="studio-chip studio-chip--slate">
-                {formatNumber(userCounts.customer)} Renters
-              </span>
-            )}
-            {userCounts.suspended > 0 ? (
-              <span className="studio-chip studio-chip--red">
-                {formatNumber(userCounts.suspended)} Suspended
-              </span>
-            ) : (
-              <span className="studio-chip studio-chip--green">
-                All active
-              </span>
-            )}
-          </div>
-        </Link>
+            </div>
+            <div className="studio-kpi-value">
+              {loading && totalUsers == null
+                ? "…"
+                : formatNumber(Number(totalUsers || 0))}
+            </div>
+            <div className="studio-kpi-meta">
+              {userCounts.suspended > 0 ? (
+                <span className="studio-chip studio-chip--red">
+                  {formatNumber(userCounts.suspended)} Suspended
+                </span>
+              ) : userCounts.supplier != null ? (
+                <span className="studio-chip studio-chip--blue">
+                  {formatNumber(userCounts.supplier)} Suppliers
+                </span>
+              ) : (
+                <span className="studio-chip studio-chip--green">
+                  All active
+                </span>
+              )}
+            </div>
+          </Link>
 
-        {/* Active Catalog & Operations Bento Card */}
-        <Link
-          to="/admin/products"
-          className="studio-card flex flex-col justify-between gap-4 transition hover:-translate-y-0.5 hover:border-slate-300"
-        >
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-bold uppercase tracking-wider text-slate-500">
-              Active Catalog
-            </span>
-            <span className="grid h-9 w-9 place-items-center rounded-xl bg-amber-50 text-amber-700">
-              <Package size={17} aria-hidden="true" />
-            </span>
-          </div>
-          <div className="studio-metric-big">
-            {totalProducts == null ? "—" : formatNumber(Number(totalProducts))}
-          </div>
-          <div className="flex flex-wrap gap-1.5">
-            <span className="studio-chip studio-chip--green">
-              {hiddenProducts > 0
-                ? `${formatNumber(hiddenProducts)} Hidden`
-                : "All Live"}
-            </span>
-            <span className="studio-chip studio-chip--gold">
-              {formatNumber(pendingRentals)} Pending
-            </span>
-            <span className="studio-chip studio-chip--slate">
-              {formatNumber(openComplaints)} Issues
-            </span>
-          </div>
-        </Link>
+          <Link to="/admin/products" className="studio-kpi-card">
+            <div className="studio-kpi-head">
+              <span className="studio-kpi-label">Listings</span>
+              <span className="studio-kpi-icon bg-amber-50 text-amber-700">
+                <Package size={15} aria-hidden="true" />
+              </span>
+            </div>
+            <div className="studio-kpi-value">
+              {loading && totalProducts == null
+                ? "…"
+                : formatNumber(Number(totalProducts || 0))}
+            </div>
+            <div className="studio-kpi-meta">
+              <span className="studio-chip studio-chip--green">
+                {hiddenProducts > 0
+                  ? `${formatNumber(hiddenProducts)} Hidden`
+                  : "All live"}
+              </span>
+            </div>
+          </Link>
+
+          <Link to="/admin/rentals" className="studio-kpi-card">
+            <div className="studio-kpi-head">
+              <span className="studio-kpi-label">Rentals</span>
+              <span className="studio-kpi-icon bg-emerald-50 text-emerald-700">
+                <CalendarDays size={15} aria-hidden="true" />
+              </span>
+            </div>
+            <div className="studio-kpi-value">
+              {loading && stats == null
+                ? "…"
+                : formatNumber(activeRentals)}
+            </div>
+            <div className="studio-kpi-meta">
+              <span
+                className={`studio-chip ${pendingRentals > 0 ? "studio-chip--gold" : "studio-chip--slate"}`}
+              >
+                {formatNumber(pendingRentals)} Pending
+              </span>
+            </div>
+          </Link>
+
+          <Link to="/admin/complaints" className="studio-kpi-card">
+            <div className="studio-kpi-head">
+              <span className="studio-kpi-label">Complaints</span>
+              <span
+                className={`studio-kpi-icon ${openComplaints > 0 ? "bg-rose-50 text-rose-700" : "bg-slate-100 text-slate-600"}`}
+              >
+                <Flag size={15} aria-hidden="true" />
+              </span>
+            </div>
+            <div className="studio-kpi-value">
+              {loading && stats == null
+                ? "…"
+                : formatNumber(openComplaints)}
+            </div>
+            <div className="studio-kpi-meta">
+              <span
+                className={`studio-chip ${openComplaints > 0 ? "studio-chip--red" : "studio-chip--green"}`}
+              >
+                {openComplaints > 0 ? "Needs review" : "All clear"}
+              </span>
+            </div>
+          </Link>
+        </div>
       </section>
 
       {/* Main Lower 2-Column Bento Workspace */}
       <div className="studio-bento-main">
         {/* Left: Recent Rental Requests */}
-        <section className="studio-card">
-          <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+        <section className="studio-card min-w-0">
+          <div className="mb-4 flex items-start justify-between gap-3">
             <div>
-              <h2 className="text-lg font-extrabold tracking-tight text-[#101b30]">
+              <h2 className="text-base font-extrabold tracking-tight text-[#101b30] sm:text-lg">
                 Recent rental requests
               </h2>
               <p className="text-xs text-slate-500">
                 Latest bookings submitted by renters across Roxas
               </p>
             </div>
+            <Link
+              to="/admin/rentals"
+              className="shrink-0 text-xs font-bold text-[#233f91] hover:underline"
+            >
+              View all &rarr;
+            </Link>
+          </div>
+
+          <div className="mb-4">
             <AdminChips
               label="Filter recent requests by status"
               value={activeTab}
               onChange={setActiveTab}
-              options={TABS.map((tab) => ({ value: tab, label: tab }))}
+              options={TABS.map((tab) => ({
+                value: tab,
+                label: tab,
+                count: loading ? undefined : tabCounts[tab],
+              }))}
             />
           </div>
 
@@ -311,30 +359,90 @@ export default function Dashboard() {
             </>
           ) : (
             <div className="daybook-empty">
-              <span className="grid h-11 w-11 place-items-center rounded-2xl bg-amber-50 text-amber-700">
+              <span className="daybook-empty-icon">
                 <CalendarDays size={20} aria-hidden="true" />
               </span>
               <h2>
                 {rentals.length
-                  ? "No recent requests with this status"
+                  ? `No ${activeTab.toLowerCase()} requests`
                   : "No rental requests yet"}
               </h2>
               <p>
                 {rentals.length
-                  ? "Choose another status filter to see more requests."
-                  : "New customer requests will appear here as renters make bookings."}
+                  ? "Choose another status filter to view other bookings."
+                  : "New customer bookings will appear here automatically as renters reserve items."}
               </p>
-              <Link to="/admin/products" className="daybook-link">
-                Review live listings <ArrowRight size={14} aria-hidden="true" />
-              </Link>
+              <div className="mt-1 flex flex-wrap justify-center gap-2">
+                {rentals.length ? (
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab("All")}
+                    className="daybook-link"
+                  >
+                    Show all requests
+                  </button>
+                ) : (
+                  <Link to="/admin/products" className="daybook-link">
+                    Review live listings{" "}
+                    <ArrowRight size={14} aria-hidden="true" />
+                  </Link>
+                )}
+              </div>
             </div>
           )}
         </section>
 
-        {/* Right: Live Listings Spotlight + Quick Shortcuts */}
-        <div className="flex flex-col gap-4">
+        {/* Right: Quick Actions + Live Listings Spotlight */}
+        <div className="flex min-w-0 flex-col gap-4">
           <section className="studio-card">
-            <div className="mb-4 flex items-center justify-between gap-2">
+            <h2 className="mb-3 text-base font-extrabold tracking-tight text-[#101b30]">
+              Quick workspace actions
+            </h2>
+            <div className="studio-quick-grid">
+              <Link to="/messages" className="studio-quick-tile">
+                <span className="studio-kpi-icon bg-blue-50 text-[#233f91]">
+                  <MessageSquare size={16} aria-hidden="true" />
+                </span>
+                <span className="studio-quick-title">Messages</span>
+                <span className="studio-quick-sub">Admin inbox</span>
+              </Link>
+
+              <Link to="/admin/wallet" className="studio-quick-tile">
+                <span
+                  className={`studio-kpi-icon ${needsQr ? "bg-amber-50 text-amber-700" : "bg-emerald-50 text-emerald-700"}`}
+                >
+                  {needsQr ? (
+                    <QrCode size={16} aria-hidden="true" />
+                  ) : (
+                    <CheckCircle2 size={16} aria-hidden="true" />
+                  )}
+                </span>
+                <span className="studio-quick-title">Admin wallet</span>
+                <span className="studio-quick-sub">
+                  {needsQr ? "Set up GCash QR" : "GCash ready"}
+                </span>
+              </Link>
+
+              <Link to="/admin/reports" className="studio-quick-tile">
+                <span className="studio-kpi-icon bg-violet-50 text-violet-700">
+                  <BarChart3 size={16} aria-hidden="true" />
+                </span>
+                <span className="studio-quick-title">Reports</span>
+                <span className="studio-quick-sub">Revenue &amp; trends</span>
+              </Link>
+
+              <Link to="/admin/settings" className="studio-quick-tile">
+                <span className="studio-kpi-icon bg-slate-100 text-slate-700">
+                  <ShieldCheck size={16} aria-hidden="true" />
+                </span>
+                <span className="studio-quick-title">Settings</span>
+                <span className="studio-quick-sub">Account &amp; security</span>
+              </Link>
+            </div>
+          </section>
+
+          <section className="studio-card">
+            <div className="mb-3.5 flex items-center justify-between gap-2">
               <h2 className="text-base font-extrabold tracking-tight text-[#101b30]">
                 Live listings spotlight
               </h2>
@@ -381,52 +489,18 @@ export default function Dashboard() {
                 ))}
               </div>
             ) : (
-              <p className="rounded-xl bg-slate-50 px-4 py-6 text-center text-sm text-slate-500">
-                Published supplier listings will appear here.
-              </p>
+              <div className="rounded-2xl border border-dashed border-slate-200 bg-slate-50/70 px-4 py-6 text-center">
+                <p className="text-sm font-medium text-slate-600">
+                  Published supplier listings will appear here.
+                </p>
+                <Link
+                  to="/admin/products"
+                  className="mt-2.5 inline-flex items-center gap-1 text-xs font-bold text-[#233f91] hover:underline"
+                >
+                  Open catalog <ArrowRight size={13} aria-hidden="true" />
+                </Link>
+              </div>
             )}
-          </section>
-
-          <section className="studio-card">
-            <h2 className="mb-3 text-base font-extrabold tracking-tight text-[#101b30]">
-              Quick workspace actions
-            </h2>
-            <div className="grid gap-2">
-              <Link
-                to="/messages"
-                className="flex items-center justify-between rounded-2xl border border-slate-200/80 bg-[#f7f8fa] px-4 py-3 text-sm font-semibold text-[#101b30] transition hover:border-slate-300 hover:bg-white"
-              >
-                <span className="flex items-center gap-2.5">
-                  <MessageSquare size={16} className="text-[#233f91]" />
-                  Open admin messages
-                </span>
-                <ArrowRight size={15} className="text-slate-400" />
-              </Link>
-              <Link
-                to="/admin/wallet"
-                className="flex items-center justify-between rounded-2xl border border-slate-200/80 bg-[#f7f8fa] px-4 py-3 text-sm font-semibold text-[#101b30] transition hover:border-slate-300 hover:bg-white"
-              >
-                <span className="flex items-center gap-2.5">
-                  {needsQr ? (
-                    <QrCode size={16} className="text-amber-600" />
-                  ) : (
-                    <CheckCircle2 size={16} className="text-emerald-600" />
-                  )}
-                  {needsQr ? "Set up GCash receiving QR" : "Manage admin wallet"}
-                </span>
-                <ArrowRight size={15} className="text-slate-400" />
-              </Link>
-              <Link
-                to="/admin/settings"
-                className="flex items-center justify-between rounded-2xl border border-slate-200/80 bg-[#f7f8fa] px-4 py-3 text-sm font-semibold text-[#101b30] transition hover:border-slate-300 hover:bg-white"
-              >
-                <span className="flex items-center gap-2.5">
-                  <ShieldCheck size={16} className="text-slate-600" />
-                  Account &amp; security settings
-                </span>
-                <ArrowRight size={15} className="text-slate-400" />
-              </Link>
-            </div>
           </section>
         </div>
       </div>

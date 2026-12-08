@@ -119,9 +119,11 @@ export function AdminChips({ label, value, onChange, options }) {
             aria-pressed={value === option.value}
             onClick={() => onChange(option.value)}
           >
-            {option.label}
+            <span className="daybook-chip-label">{option.label}</span>
             {option.count != null && (
-              <span className="tabular-nums"> {formatNumber(option.count)}</span>
+              <span className="daybook-chip-count tabular-nums">
+                {formatNumber(option.count)}
+              </span>
             )}
           </button>
         ))}
@@ -424,6 +426,9 @@ export function AdminPagination({ list, noun }) {
 
 export default function AdminRecords({
   title,
+  description,
+  headerAction,
+  summary,
   noun,
   list,
   entry,
@@ -435,6 +440,8 @@ export default function AdminRecords({
   filtered,
   onReset,
   action,
+  emptyIcon: EmptyIcon,
+  emptyTitle,
   emptyDescription,
   emptyAction,
   children,
@@ -442,40 +449,48 @@ export default function AdminRecords({
   const { data, loading, error, pageSize, reload } = list;
   // Keep the current rows on screen while the next page or filter loads.
   const firstLoad = loading && !data.length;
+  const hasToolbar = Boolean(filters || setSearch || action);
   return (
-    <WorkspacePage title={title}>
-      <div className="grid gap-4">
-        {filters}
-        {(setSearch || action) && (
-          <div className="flex gap-3">
-            {setSearch && (
-              <div className="daybook-search min-w-0 flex-1">
-                <label htmlFor={`admin-${noun}-search`} className="sr-only">
-                  {searchLabel}
-                </label>
-                <Search size={17} aria-hidden="true" />
-                <input
-                  id={`admin-${noun}-search`}
-                  type="search"
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
-                  placeholder={searchLabel}
-                />
-                {search && (
-                  <button
-                    type="button"
-                    aria-label="Clear search"
-                    onClick={() => setSearch("")}
-                  >
-                    <X size={17} />
-                  </button>
-                )}
-              </div>
-            )}
-            {action}
-          </div>
-        )}
-      </div>
+    <WorkspacePage
+      title={title}
+      description={description}
+      action={headerAction}
+    >
+      {summary}
+      {hasToolbar && (
+        <div className="admin-toolbar">
+          {filters && <div className="admin-toolbar-filters">{filters}</div>}
+          {(setSearch || action) && (
+            <div className="admin-toolbar-search">
+              {setSearch && (
+                <div className="daybook-search min-w-0 flex-1">
+                  <label htmlFor={`admin-${noun}-search`} className="sr-only">
+                    {searchLabel}
+                  </label>
+                  <Search size={17} aria-hidden="true" />
+                  <input
+                    id={`admin-${noun}-search`}
+                    type="search"
+                    value={search}
+                    onChange={(e) => setSearch(e.target.value)}
+                    placeholder={searchLabel}
+                  />
+                  {search && (
+                    <button
+                      type="button"
+                      aria-label="Clear search"
+                      onClick={() => setSearch("")}
+                    >
+                      <X size={17} />
+                    </button>
+                  )}
+                </div>
+              )}
+              {action}
+            </div>
+          )}
+        </div>
+      )}
       <section aria-label={`${noun} records`} className="min-w-0">
         <div
           aria-busy={loading}
@@ -493,7 +508,16 @@ export default function AdminRecords({
             </div>
           ) : !data.length ? (
             <div className="daybook-empty">
-              <h2>{filtered ? `No matching ${noun}` : `No ${noun} yet`}</h2>
+              {EmptyIcon && (
+                <span className="daybook-empty-icon">
+                  <EmptyIcon size={22} aria-hidden="true" />
+                </span>
+              )}
+              <h2>
+                {filtered
+                  ? `No matching ${noun}`
+                  : emptyTitle || `No ${noun} yet`}
+              </h2>
               <p>
                 {filtered
                   ? "Change or clear your filters to see more results."
