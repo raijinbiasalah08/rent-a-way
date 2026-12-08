@@ -820,49 +820,58 @@ export default function Messages() {
         />
       )}
 
-      <header className={activeUser ? "hidden md:block" : ""}>
-        {user?.role === "admin" ? (
-          <h1>
-            {conversations.length ? (
-              <>
-                <span className="sr-only">Messages: </span>
-                {conversations.length}{" "}
-                <em>
-                  {conversations.length === 1 ? "conversation." : "conversations."}
-                </em>
-              </>
-            ) : (
-              "Messages"
-            )}
-          </h1>
-        ) : (
-          <>
-            <h1 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">Messages</h1>
-            <p className="mt-1.5 text-sm text-slate-600">Find and continue your conversations on Rent-A-Way.</p>
-          </>
-        )}
+      <header className={`workspace-page-head ${activeUser ? "hidden md:block" : ""}`}>
+        <span className="studio-eyebrow block">
+          {user?.role === "admin"
+            ? "Admin workspace"
+            : user?.role === "supplier"
+              ? "Supplier workspace"
+              : "Renter workspace"}
+        </span>
+        <h1>
+          {conversations.length ? (
+            <>
+              {conversations.length}{" "}
+              <em>
+                {conversations.length === 1 ? "conversation." : "conversations."}
+              </em>
+            </>
+          ) : (
+            <>
+              Messages <em>across Roxas.</em>
+            </>
+          )}
+        </h1>
+        <p className="mt-1 text-sm text-[#5c687e]">
+          Find and continue your conversations on Rent-A-Way.
+        </p>
       </header>
 
       <div className={`workspace-surface flex min-w-0 overflow-hidden ${showChat ? "h-[max(22rem,calc(100dvh-10rem))] md:h-[max(28rem,calc(100dvh-16rem))]" : ""}`}>
         {/* ── Sidebar ─────────────────────────────────────────────────────── */}
         <div
-          className={`min-w-0 w-full flex-col overflow-hidden ${activeUser ? "hidden md:flex" : "flex"} ${showChat ? "md:w-72 md:shrink-0 md:border-r md:border-slate-200 lg:w-80" : ""}`}
+          className={`min-w-0 w-full flex-col overflow-hidden ${activeUser ? "hidden md:flex" : "flex"} ${showChat ? "md:w-72 md:shrink-0 md:border-r md:border-slate-200/80 lg:w-80" : ""}`}
         >
           {/* Sidebar header */}
-          <div className="p-4 border-b border-gray-100">
-            <div className="flex items-center justify-between mb-3">
-              <h2 className="text-sm font-semibold text-slate-900">Conversations</h2>
+          <div className="border-b border-slate-100 p-4">
+            <div className="mb-3 flex items-center justify-between gap-2">
+              <h2 className="text-sm font-extrabold tracking-tight text-[#101b30]">
+                Conversations
+              </h2>
+              <span className="studio-chip studio-chip--slate">
+                {conversations.length}
+              </span>
             </div>
             {/* Search */}
-            <div className="relative">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+            <div className="daybook-search">
+              <Search size={16} aria-hidden="true" />
               <input
                 type="search"
                 aria-label="Search conversations"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Search conversations…"
-                className="min-h-11 w-full rounded-lg border border-slate-300 bg-white pl-9 pr-9 text-base focus:border-blue-600 sm:text-sm"
+                className="!h-11 !rounded-xl !bg-[#f7f8fa] !text-sm focus:!bg-white"
               />
 
               {isSearching && (
@@ -912,7 +921,7 @@ export default function Messages() {
                     key={conv.other_user_id}
                     onClick={() => openConversation(conv)}
                     aria-current={isActive ? "true" : undefined}
-                    className={`flex w-full items-center gap-3 border-b border-l-2 border-b-slate-100 px-4 py-3 text-left transition-colors focus-visible:outline-offset-[-3px] ${isActive ? "border-l-[#1e3a8a] bg-blue-50" : "border-l-transparent hover:bg-slate-50"}`}
+                    className={`flex w-full items-center gap-3 border-b border-l-2 border-b-slate-100 px-4 py-3 text-left transition-colors focus-visible:outline-offset-[-3px] ${isActive ? "border-l-[#101b30] bg-[#fff7e0]/55" : "border-l-transparent hover:bg-slate-50"}`}
                   >
                     <Avatar
                       user={conv}

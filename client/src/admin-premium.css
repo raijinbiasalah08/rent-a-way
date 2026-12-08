@@ -301,7 +301,7 @@
    OPTION E BENTO SURFACES & OVERVIEW GRID
    ========================================================= */
 /* Prevent fieldset/grid children from forcing horizontal overflow on phones */
-.admin-shell fieldset {
+:is(.admin-shell, .studio-shell) fieldset {
   min-inline-size: 0;
   max-width: 100%;
   border: 0;
@@ -309,7 +309,7 @@
   padding: 0;
 }
 
-.admin-shell .ledger-content > * {
+:is(.admin-shell, .studio-shell) .ledger-content > * {
   min-width: 0;
   max-width: 100%;
 }
@@ -579,17 +579,17 @@
 }
 
 @media (max-width: 639px) {
-  .admin-shell .workspace-page-head {
+  :is(.admin-shell, .studio-shell) .workspace-page-head {
     gap: 10px;
   }
 
-  .admin-shell .daybook-primary {
+  :is(.admin-shell, .studio-shell) .daybook-primary {
     min-height: 40px;
     padding: 0 15px;
     font-size: 13px;
   }
 
-  .admin-shell .daybook-link {
+  :is(.admin-shell, .studio-shell) .daybook-link {
     min-height: 36px;
     padding: 0 12px;
     font-size: 12.5px;
@@ -1389,20 +1389,20 @@
   }
 }
 
-/* Mobile bottom navigation inside the admin workspace */
-.admin-shell .ledger-mobile-nav {
+/* Mobile bottom navigation inside the workspace shells */
+:is(.admin-shell, .studio-shell) .ledger-mobile-nav {
   background: rgba(255, 255, 255, 0.95);
   border-color: var(--studio-border-strong);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
 }
 
-.admin-shell .ledger-mobile-more {
+:is(.admin-shell, .studio-shell) .ledger-mobile-more {
   background: #ffffff;
   border-color: var(--studio-border-strong);
 }
 
-.admin-shell .ledger-mobile-nav :is([aria-current="page"], button[aria-expanded="true"]) {
+:is(.admin-shell, .studio-shell) .ledger-mobile-nav :is([aria-current="page"], button[aria-expanded="true"]) {
   border-radius: 0;
   background: transparent;
   color: #1e3a8a;

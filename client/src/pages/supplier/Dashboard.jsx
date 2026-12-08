@@ -1,4 +1,3 @@
-import LedgerOverview from "../../components/LedgerOverview";
 import RentalStatusMark, { RentalApprovalIcon } from "../../components/RentalStatusMark";
 import { useState, useEffect, useMemo, useRef } from "react";
 import { Link } from "react-router-dom";
@@ -45,7 +44,9 @@ import {
   CheckCircle2,
   Clock,
   AlertTriangle,
+  ArrowRight,
   ArrowUpRight,
+  CalendarDays,
   TrendingUp,
   TrendingDown,
   Plus,
@@ -298,124 +299,296 @@ export default function SupplierDashboard() {
       .slice(0, 5);
   }, [allSupplierRentals]);
 
+  const supplierTabs = ["All", "Pending", "Active", "Approved", "Completed", "Declined"];
+  const tabCounts = useMemo(() => {
+    const map = {};
+    for (const tab of supplierTabs) {
+      map[tab] = allSupplierRentals.filter((r) => {
+        if (tab === "All") return true;
+        if (tab === "Declined") return r.status === "rejected" || r.status === "cancelled";
+        return r.status === tab.toLowerCase();
+      }).length;
+    }
+    return map;
+  }, [allSupplierRentals]);
+
   return (
     <div className="ledger-dashboard">
       <div className="ledger-content">
-        <LedgerOverview
-          eyebrow="Supplier workspace"
-          title="Supplier Overview"
-          subtitle="Manage incoming rental requests, handovers, and your Roxas pickup spot."
-          loading={loading}
-          action={{ to: "/supplier/products/new", label: "Add equipment" }}
-          groups={[
-            {
-              title: "Inventory",
-              items: [{ label: "Listings", value: metrics.totalListings }],
-            },
-            {
-              title: "Rental activity",
-              items: [
-                { label: "Pending", value: metrics.pending, highlight: true },
-                { label: "Active", value: metrics.active },
-                { label: "Completed", value: metrics.completed },
-              ],
-            },
-          ]}
+        <header className="workspace-page-head flex flex-wrap items-end justify-between gap-4">
+          <div className="min-w-0">
+            <span className="studio-eyebrow block">Supplier workspace</span>
+            <h1 className="break-words">
+              {metrics.pending > 0 ? (
+                <>
+                  {metrics.pending}{" "}
+                  {metrics.pending === 1 ? "request is" : "requests are"}{" "}
+                  <em>waiting on you.</em>
+                </>
+              ) : metrics.active > 0 ? (
+                <>
+                  {metrics.active}{" "}
+                  {metrics.active === 1 ? "rental is" : "rentals are"}{" "}
+                  <em>active now.</em>
+                </>
+              ) : (
+                <>
+                  Everything looks ready <em>in Roxas.</em>
+                </>
+              )}
+            </h1>
+          </div>
+        </header>
+
+        {/* Compact Status Banner + 4-Card KPI Strip (4 cols desktop, 2x2 mobile) */}
+        <section
+          aria-label="Supplier overview summary"
+          aria-busy={loading}
+          className="grid gap-3.5"
         >
-          <button
-            type="button"
-            className="ledger-text-action"
-            onClick={() => setShowLocationModal(true)}
-          >
-            <MapPin size={15} aria-hidden="true" />
-            Edit pickup location
-          </button>
-        </LedgerOverview>
-        <section tabIndex={-1} aria-label="Rental requests and active bookings" className="ledger-rentals space-y-4">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div>
-              <div className="flex items-baseline gap-2.5">
-                <h2 className="text-lg font-extrabold text-[#101b30] tracking-tight">
-                  Rental Requests &amp; Active Bookings
-                </h2>
+          <div className="studio-status-banner">
+            <div className="min-w-0">
+              <div className="mb-1.5 flex flex-wrap items-center gap-2">
+                <span className="studio-chip studio-chip--gold-dark">
+                  {metrics.pending > 0
+                    ? `${metrics.pending} pending`
+                    : `${metrics.totalListings} live listings`}
+                </span>
+                <span className="text-xs font-semibold text-slate-300">
+                  {user?.barangay
+                    ? `Pickup: Brgy. ${user.barangay}, Roxas`
+                    : "Roxas Supplier Hub"}
+                </span>
               </div>
-              <p className="text-xs text-[#5c687e] mt-0.5">
-                {filteredRentals.length} bookings &amp; customer requests in
-                view
+              <h2 className="text-lg font-extrabold tracking-tight text-white sm:text-xl">
+                {metrics.pending > 0
+                  ? `${metrics.pending} booking ${metrics.pending === 1 ? "request needs" : "requests need"} your approval`
+                  : metrics.totalListings > 0
+                    ? "Your catalog is live across Roxas"
+                    : "Publish your first item to start earning"}
+              </h2>
+              <p className="mt-0.5 text-xs leading-relaxed text-slate-300 sm:text-sm">
+                {metrics.active} active rentals · {metrics.completed} completed
+                handovers so far.
               </p>
             </div>
-            <div className="inline-flex items-center gap-1 p-1 bg-white/95 border border-[#101b30]/10 rounded-full text-xs font-semibold text-gray-600 shadow-2xs self-start sm:self-auto overflow-x-auto max-w-full">
-              {[
-                "All",
-                "Pending",
-                "Active",
-                "Approved",
-                "Completed",
-                "Declined",
-              ].map((tab) => (
-                <button
-                  key={tab}
-                  type="button"
-                  onClick={() => setActiveTab(tab)}
-                  aria-pressed={activeTab === tab}
-                  className="ledger-filter-button"
-                >
-                  {tab}
-                </button>
-              ))}
+
+            <div className="shrink-0">
+              {metrics.pending > 0 ? (
+                <Link to="/supplier/rentals" className="studio-gold-btn">
+                  Review requests <ArrowRight size={15} aria-hidden="true" />
+                </Link>
+              ) : (
+                <Link to="/supplier/products/new" className="studio-gold-btn">
+                  <Plus size={15} aria-hidden="true" />
+                  Add equipment <ArrowRight size={15} aria-hidden="true" />
+                </Link>
+              )}
             </div>
           </div>
 
-          {/* Data Table */}
-          <div className="bg-white border border-gray-200/90 rounded-2xl shadow-xs overflow-hidden">
-            <div className="overflow-x-auto">
-              <table
-                className={`workspace-bookings w-full border-collapse text-left ${filteredRentals.length ? "ledger-data-table" : ""}`}
-              >
-                <thead
-                  className={
-                    filteredRentals.length
-                      ? undefined
-                      : "hidden sm:table-header-group"
-                  }
+          <div className="studio-kpi-strip">
+            <Link to="/supplier/products" className="studio-kpi-card">
+              <div className="studio-kpi-head">
+                <span className="studio-kpi-label">Listings</span>
+                <span className="studio-kpi-icon bg-amber-50 text-amber-700">
+                  <Package size={15} aria-hidden="true" />
+                </span>
+              </div>
+              <div className="studio-kpi-value">
+                {loading ? "…" : metrics.totalListings}
+              </div>
+              <div className="studio-kpi-meta">
+                <span className="studio-chip studio-chip--green">Catalog</span>
+              </div>
+            </Link>
+
+            <button
+              type="button"
+              onClick={() => setActiveTab("Pending")}
+              aria-pressed={activeTab === "Pending"}
+              className={`studio-kpi-card studio-kpi-btn ${activeTab === "Pending" ? "is-selected" : ""}`}
+            >
+              <div className="studio-kpi-head">
+                <span className="studio-kpi-label">Pending</span>
+                <span className="studio-kpi-icon bg-amber-50 text-amber-700">
+                  <Clock size={15} aria-hidden="true" />
+                </span>
+              </div>
+              <div className="studio-kpi-value">
+                {loading ? "…" : metrics.pending}
+              </div>
+              <div className="studio-kpi-meta">
+                <span
+                  className={`studio-chip ${metrics.pending > 0 ? "studio-chip--gold" : "studio-chip--slate"}`}
                 >
-                  <tr className="border-b border-gray-100 bg-gray-50/75 text-[11px] font-bold text-gray-400 uppercase tracking-wider">
-                    <th className="py-3 px-5">Equipment &amp; Renter</th>
-                    <th className="py-3 px-4">Rental Duration</th>
-                    <th className="py-3 px-4">Dates</th>
-                    <th className="py-3 px-4">Estimated rental value</th>
-                    <th className="py-3 px-4">Status</th>
-                    <th className="py-3 px-5 text-right">Supplier Action</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-gray-100 text-xs">
-                  {loading ? (
-                    <tr>
-                      <td colSpan={6}>
-                        <div className="py-16 flex flex-col items-center justify-center">
-                          <LoadingSpinner />
-                          <p className="text-xs text-gray-400 mt-3">
-                            Loading supplier bookings…
-                          </p>
-                        </div>
-                      </td>
+                  {metrics.pending > 0 ? "Needs review" : "All caught up"}
+                </span>
+              </div>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setActiveTab("Active")}
+              aria-pressed={activeTab === "Active"}
+              className={`studio-kpi-card studio-kpi-btn ${activeTab === "Active" ? "is-selected" : ""}`}
+            >
+              <div className="studio-kpi-head">
+                <span className="studio-kpi-label">Active</span>
+                <span className="studio-kpi-icon bg-emerald-50 text-emerald-700">
+                  <CalendarDays size={15} aria-hidden="true" />
+                </span>
+              </div>
+              <div className="studio-kpi-value">
+                {loading ? "…" : metrics.active}
+              </div>
+              <div className="studio-kpi-meta">
+                <span className="studio-chip studio-chip--green">Out now</span>
+              </div>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setActiveTab("Completed")}
+              aria-pressed={activeTab === "Completed"}
+              className={`studio-kpi-card studio-kpi-btn ${activeTab === "Completed" ? "is-selected" : ""}`}
+            >
+              <div className="studio-kpi-head">
+                <span className="studio-kpi-label">Completed</span>
+                <span className="studio-kpi-icon bg-blue-50 text-blue-800">
+                  <CheckCircle2 size={15} aria-hidden="true" />
+                </span>
+              </div>
+              <div className="studio-kpi-value">
+                {loading ? "…" : metrics.completed}
+              </div>
+              <div className="studio-kpi-meta">
+                <span className="studio-chip studio-chip--blue">Verified</span>
+              </div>
+            </button>
+          </div>
+        </section>
+
+        {/* Main 2-Column Studio Bento: Requests Left + Quick Actions Right */}
+        <div className="studio-bento-main">
+          <section
+            tabIndex={-1}
+            aria-label="Rental requests and active bookings"
+            className="studio-card ledger-rentals min-w-0"
+          >
+            <div className="mb-4 flex items-start justify-between gap-3">
+              <div>
+                <h2 className="text-base font-extrabold tracking-tight text-[#101b30] sm:text-lg">
+                  Rental requests &amp; bookings
+                </h2>
+                <p className="text-xs text-[#5c687e]">
+                  {filteredRentals.length}{" "}
+                  {filteredRentals.length === 1 ? "booking" : "bookings"} in view
+                </p>
+              </div>
+              <Link
+                to="/supplier/rentals"
+                className="shrink-0 text-xs font-bold text-[#233f91] hover:underline"
+              >
+                View all &rarr;
+              </Link>
+            </div>
+
+            <fieldset className="mb-4 min-w-0">
+              <legend className="sr-only">Filter supplier requests</legend>
+              <div className="daybook-words">
+                {supplierTabs.map((tab) => (
+                  <button
+                    key={tab}
+                    type="button"
+                    onClick={() => setActiveTab(tab)}
+                    aria-pressed={activeTab === tab}
+                  >
+                    <span className="daybook-chip-label">{tab}</span>
+                    {!loading && (
+                      <span className="daybook-chip-count tabular-nums">
+                        {tabCounts[tab]}
+                      </span>
+                    )}
+                  </button>
+                ))}
+              </div>
+            </fieldset>
+
+            {/* Data Table */}
+            <div className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white">
+              <div className="overflow-x-auto">
+                <table
+                  className={`workspace-bookings w-full border-collapse text-left ${filteredRentals.length ? "ledger-data-table" : ""}`}
+                >
+                  <thead
+                    className={
+                      filteredRentals.length
+                        ? undefined
+                        : "hidden sm:table-header-group"
+                    }
+                  >
+                    <tr className="border-b border-gray-100 bg-gray-50/75 text-[11px] font-bold text-gray-400 uppercase tracking-wider">
+                      <th className="py-3 px-4">Equipment &amp; Renter</th>
+                      <th className="py-3 px-3">Duration</th>
+                      <th className="py-3 px-3">Dates</th>
+                      <th className="py-3 px-3">Value</th>
+                      <th className="py-3 px-3">Status</th>
+                      <th className="py-3 px-4 text-right">Action</th>
                     </tr>
-                  ) : filteredRentals.length === 0 ? (
-                    <tr>
-                      <td colSpan={6}>
-                        <div className="py-16 text-center px-4">
-                          <FolderOpen className="w-10 h-10 mx-auto text-gray-300 mb-2" />
-                          <h3 className="text-sm font-bold text-gray-800">
-                            No requests found
-                          </h3>
-                          <p className="text-xs text-gray-400 mt-1 max-w-xs mx-auto">
-                            There are no rental requests matching your selected
-                            tab or search query.
-                          </p>
-                        </div>
-                      </td>
-                    </tr>
-                  ) : (
+                  </thead>
+                  <tbody className="divide-y divide-gray-100 text-xs">
+                    {loading ? (
+                      <tr>
+                        <td colSpan={6}>
+                          <div className="py-12 flex flex-col items-center justify-center">
+                            <LoadingSpinner />
+                            <p className="text-xs text-gray-400 mt-3">
+                              Loading supplier bookings…
+                            </p>
+                          </div>
+                        </td>
+                      </tr>
+                    ) : filteredRentals.length === 0 ? (
+                      <tr>
+                        <td colSpan={6}>
+                          <div className="daybook-empty !border-0 !bg-transparent">
+                            <span className="daybook-empty-icon">
+                              <FolderOpen size={20} aria-hidden="true" />
+                            </span>
+                            <h2>
+                              {activeTab === "All"
+                                ? "No rental requests yet"
+                                : `No ${activeTab.toLowerCase()} requests`}
+                            </h2>
+                            <p>
+                              {activeTab === "All"
+                                ? "Customer requests will appear here automatically as renters book your listings."
+                                : "Try selecting another status filter to view other bookings."}
+                            </p>
+                            <div className="mt-1 flex flex-wrap justify-center gap-2">
+                              {activeTab !== "All" ? (
+                                <button
+                                  type="button"
+                                  onClick={() => setActiveTab("All")}
+                                  className="daybook-link"
+                                >
+                                  Show all requests
+                                </button>
+                              ) : (
+                                <Link
+                                  to="/supplier/products"
+                                  className="daybook-link"
+                                >
+                                  Review my inventory{" "}
+                                  <ArrowRight size={14} aria-hidden="true" />
+                                </Link>
+                              )}
+                            </div>
+                          </div>
+                        </td>
+                      </tr>
+                    ) : (
                     filteredRentals.map((rental) => (
                       <tr
                         key={rental.id}
@@ -597,11 +770,62 @@ export default function SupplierDashboard() {
                       </tr>
                     ))
                   )}
-                </tbody>
-              </table>
+                  </tbody>
+                </table>
+              </div>
             </div>
+          </section>
+
+          {/* Right: 2x2 Quick Workspace Actions */}
+          <div className="flex min-w-0 flex-col gap-4">
+            <section className="studio-card">
+              <h2 className="mb-3 text-base font-extrabold tracking-tight text-[#101b30]">
+                Quick workspace actions
+              </h2>
+              <div className="studio-quick-grid">
+                <Link to="/supplier/products" className="studio-quick-tile">
+                  <span className="studio-kpi-icon bg-amber-50 text-amber-700">
+                    <Package size={16} aria-hidden="true" />
+                  </span>
+                  <span className="studio-quick-title">Inventory</span>
+                  <span className="studio-quick-sub">
+                    {metrics.totalListings} listings
+                  </span>
+                </Link>
+
+                <Link to="/supplier/products/new" className="studio-quick-tile">
+                  <span className="studio-kpi-icon bg-emerald-50 text-emerald-700">
+                    <Plus size={16} aria-hidden="true" />
+                  </span>
+                  <span className="studio-quick-title">Add gear</span>
+                  <span className="studio-quick-sub">Publish new item</span>
+                </Link>
+
+                <Link to="/messages" className="studio-quick-tile">
+                  <span className="studio-kpi-icon bg-blue-50 text-[#233f91]">
+                    <MessageSquare size={16} aria-hidden="true" />
+                  </span>
+                  <span className="studio-quick-title">Messages</span>
+                  <span className="studio-quick-sub">Renter inbox</span>
+                </Link>
+
+                <button
+                  type="button"
+                  onClick={() => setShowLocationModal(true)}
+                  className="studio-quick-tile text-left"
+                >
+                  <span className="studio-kpi-icon bg-slate-100 text-slate-700">
+                    <MapPin size={16} aria-hidden="true" />
+                  </span>
+                  <span className="studio-quick-title">Pickup spot</span>
+                  <span className="studio-quick-sub">
+                    {user?.barangay ? `Brgy. ${user.barangay}` : "Set location"}
+                  </span>
+                </button>
+              </div>
+            </section>
           </div>
-        </section>
+        </div>
 
         <section className="space-y-4">
           <div className="flex items-baseline gap-2.5">
