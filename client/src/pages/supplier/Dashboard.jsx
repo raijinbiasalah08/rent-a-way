@@ -88,6 +88,9 @@ export default function SupplierDashboard() {
 
   // Quick Location Management state for Roxas, Oriental Mindoro
   const [showLocationModal, setShowLocationModal] = useState(false);
+  const [hubStep, setHubStep] = useState(1);
+  const [pinInsideRoxas, setPinInsideRoxas] = useState(true);
+  const [syncListings, setSyncListings] = useState(true);
   const [editBarangay, setEditBarangay] = useState(
     user?.barangay || "San Aquilino",
   );
@@ -104,6 +107,24 @@ export default function SupplierDashboard() {
       : [12.5967, 121.4841],
   );
   const [savingLocation, setSavingLocation] = useState(false);
+
+  useEffect(() => {
+    if (showLocationModal) {
+      setHubStep(1);
+      setPinInsideRoxas(true);
+    }
+  }, [showLocationModal]);
+
+  useEffect(() => {
+    if (!showLocationModal) return;
+    const onKeyDown = (event) => {
+      if (event.key === "Escape" && !savingLocation) {
+        setShowLocationModal(false);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [showLocationModal, savingLocation]);
 
   useEffect(() => {
     if (user?.barangay) setEditBarangay(user.barangay);
@@ -200,6 +221,7 @@ export default function SupplierDashboard() {
         address: editLocation.trim(),
         latitude: editCoords[0],
         longitude: editCoords[1],
+        sync_listings: syncListings,
       });
       updateUser(
         res.data?.data || {
@@ -210,7 +232,9 @@ export default function SupplierDashboard() {
         },
       );
       toast.success(
-        "Pickup location updated! All listings synced to Roxas, Oriental Mindoro.",
+        syncListings && dbProducts.length > 0
+          ? `Pickup hub updated & synced across ${dbProducts.length} listing${dbProducts.length === 1 ? "" : "s"}!`
+          : "Pickup hub updated in Roxas, Oriental Mindoro.",
       );
       setShowLocationModal(false);
       fetchData();
@@ -1095,32 +1119,52 @@ export default function SupplierDashboard() {
       )}
 
       {/* ══════════════════════════════════════════════════════════
-           LOCATION EDIT MODAL
+           LOCATION EDIT MODAL (Option B: 2-Step Precision Crosshair)
         ══════════════════════════════════════════════════════════ */}
       {showLocationModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-in fade-in duration-200">
-          <div className="bg-white rounded-3xl w-full max-w-2xl overflow-hidden shadow-2xl border border-gray-200 flex flex-col max-h-[90vh]">
-            <div className="p-6 border-b border-gray-100 flex items-center justify-between">
+        <div
+          className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 p-0 backdrop-blur-xs sm:items-center sm:p-4 animate-in fade-in duration-200"
+          onClick={() => {
+            if (!savingLocation) setShowLocationModal(false);
+          }}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="supplier-hub-modal-title"
+            className="flex max-h-[92vh] w-full max-w-2xl flex-col overflow-hidden rounded-t-3xl border border-slate-200 bg-white shadow-2xl sm:rounded-3xl"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <div className="flex items-start justify-between gap-3 border-b border-slate-100 px-5 py-4 sm:px-6">
               <div>
-                <h3 className="text-lg font-extrabold text-gray-900">
-                  Update Roxas Pickup &amp; Business Hub
-                </h3>
-                <p className="text-xs text-gray-500">
-                  Restricted to Roxas, Oriental Mindoro. Updating automatically
-                  syncs your equipment listings.
+                <p className="text-[10.5px] font-extrabold uppercase tracking-[0.09em] text-[#966200]">
+                  Roxas Municipal Pickup Hub
                 </p>
+                <h3
+                  id="supplier-hub-modal-title"
+                  className="mt-0.5 text-base font-extrabold tracking-tight text-[#101b30] sm:text-lg"
+                >
+                  Set Your Exact Pickup Point
+                </h3>
               </div>
               <button
                 type="button"
-                onClick={() => setShowLocationModal(false)}
-                className="p-2 text-gray-400 hover:text-gray-600 rounded-xl hover:bg-gray-100 transition cursor-pointer"
+                aria-label="Close modal"
+                onClick={() => {
+                  if (!savingLocation) setShowLocationModal(false);
+                }}
+                className="grid h-8 w-8 shrink-0 place-items-center rounded-full border border-slate-200 bg-slate-50 text-slate-500 transition hover:bg-slate-100 hover:text-slate-900 cursor-pointer"
               >
-                <X className="w-5 h-5" />
+                <X className="h-4 w-4" />
               </button>
             </div>
 
-            <div className="p-6 overflow-y-auto flex-1">
+            <div className="flex-1 overflow-y-auto px-5 py-4 sm:px-6">
               <LocationPicker
+                hideHeader={true}
+                step={hubStep}
+                onStepChange={setHubStep}
+                onValidityChange={setPinInsideRoxas}
                 barangay={editBarangay}
                 street={editStreet}
                 landmark={editLandmark}
@@ -1144,33 +1188,110 @@ export default function SupplierDashboard() {
                     setEditCoords([newLat, newLng]);
                   }
                 }}
+                extraStep2Content={
+                  <label className="flex cursor-pointer items-center justify-between gap-3 rounded-2xl border border-slate-200/80 bg-slate-50 px-3.5 py-3">
+                    <div className="min-w-0">
+                      <div className="text-xs font-bold text-[#101b30]">
+                        {dbProducts.length > 0
+                          ? `Sync all ${dbProducts.length} active equipment listing${dbProducts.length === 1 ? "" : "s"}`
+                          : "Apply to future equipment listings"}
+                      </div>
+                      <p className="mt-0.5 text-[11px] text-slate-500">
+                        {syncListings
+                          ? "Updates your pickup address and map pin across your listings automatically."
+                          : "Only updates your supplier profile hub; existing listings keep their current pin."}
+                      </p>
+                    </div>
+                    <input
+                      type="checkbox"
+                      checked={syncListings}
+                      onChange={(e) => setSyncListings(e.target.checked)}
+                      className="sr-only"
+                    />
+                    <span
+                      aria-hidden="true"
+                      className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors ${
+                        syncListings ? "bg-[#101b30]" : "bg-slate-300"
+                      }`}
+                    >
+                      <span
+                        className={`inline-block h-4 w-4 transform rounded-full transition-transform ${
+                          syncListings
+                            ? "translate-x-6 bg-[#ffc52f]"
+                            : "translate-x-1 bg-white"
+                        }`}
+                      />
+                    </span>
+                  </label>
+                }
               />
             </div>
 
-            <div className="p-5 border-t border-gray-100 bg-gray-50/50 flex items-center justify-end gap-3">
-              <button
-                type="button"
-                onClick={() => setShowLocationModal(false)}
-                disabled={savingLocation}
-                className="px-4 py-2.5 text-xs font-bold text-gray-600 hover:text-gray-800 bg-white border border-gray-200 rounded-xl transition cursor-pointer"
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                onClick={handleSaveLocation}
-                disabled={savingLocation}
-                className="px-5 py-2.5 text-xs font-bold text-white bg-[#0f1729] hover:bg-gray-800 disabled:opacity-50 rounded-xl transition flex items-center gap-2 shadow-xs cursor-pointer"
-              >
-                {savingLocation ? (
-                  <Loader2 className="w-4 h-4 animate-spin text-amber-400" />
-                ) : null}
-                <span>
-                  {savingLocation
-                    ? "Saving & Syncing…"
-                    : "Save & Sync All Listings"}
-                </span>
-              </button>
+            <div className="flex flex-wrap items-center justify-between gap-2.5 border-t border-slate-100 bg-[#faf9f6] px-5 py-3.5 sm:px-6">
+              {hubStep === 2 ? (
+                <button
+                  type="button"
+                  onClick={() => setHubStep(1)}
+                  disabled={savingLocation}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3.5 py-2 text-xs font-bold text-slate-700 transition hover:bg-slate-50 cursor-pointer"
+                >
+                  <ChevronLeft className="h-3.5 w-3.5" />
+                  <span>Back to Map</span>
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setShowLocationModal(false)}
+                  disabled={savingLocation}
+                  className="rounded-full border border-slate-200 bg-white px-4 py-2 text-xs font-bold text-slate-600 transition hover:text-slate-900 cursor-pointer"
+                >
+                  Cancel
+                </button>
+              )}
+
+              <div className="flex items-center gap-2">
+                {hubStep === 2 && (
+                  <button
+                    type="button"
+                    onClick={() => setShowLocationModal(false)}
+                    disabled={savingLocation}
+                    className="hidden rounded-full border border-slate-200 bg-white px-4 py-2 text-xs font-bold text-slate-600 transition hover:text-slate-900 sm:inline-flex cursor-pointer"
+                  >
+                    Cancel
+                  </button>
+                )}
+
+                {hubStep === 1 ? (
+                  <button
+                    type="button"
+                    disabled={!pinInsideRoxas}
+                    onClick={() => setHubStep(2)}
+                    className="inline-flex items-center gap-1.5 rounded-full bg-[#ffc52f] px-5 py-2.5 text-xs font-extrabold text-[#101b30] shadow-xs transition hover:bg-[#ffd159] disabled:opacity-50 cursor-pointer"
+                  >
+                    <span>Confirm Pin → Step 2</span>
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={handleSaveLocation}
+                    disabled={savingLocation || !pinInsideRoxas}
+                    className="inline-flex items-center gap-2 rounded-full bg-[#101b30] px-5 py-2.5 text-xs font-extrabold text-white shadow-xs transition hover:bg-[#1f355f] disabled:opacity-50 cursor-pointer"
+                  >
+                    {savingLocation ? (
+                      <Loader2 className="h-4 w-4 animate-spin text-[#ffc52f]" />
+                    ) : null}
+                    <span>
+                      {savingLocation
+                        ? syncListings
+                          ? "Saving & Syncing…"
+                          : "Saving Hub…"
+                        : syncListings && dbProducts.length > 0
+                          ? `Save & Sync ${dbProducts.length} Listing${dbProducts.length === 1 ? "" : "s"}`
+                          : "Save Pickup Hub"}
+                    </span>
+                  </button>
+                )}
+              </div>
             </div>
           </div>
         </div>

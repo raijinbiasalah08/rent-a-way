@@ -429,11 +429,20 @@ router.put(
       barangay: z.string().nullable().optional(),
       latitude: z.number().nullable().optional(),
       longitude: z.number().nullable().optional(),
+      sync_listings: z.boolean().optional(),
     }),
   ),
   async (req, res) => {
     try {
-      const { name, phone, address, barangay, latitude, longitude } = req.body;
+      const {
+        name,
+        phone,
+        address,
+        barangay,
+        latitude,
+        longitude,
+        sync_listings = true,
+      } = req.body;
       const coords = validateAndNormalizeCoordinates(latitude, longitude);
       if (barangay && !isValidRoxasBarangay(barangay))
         return res
@@ -484,6 +493,7 @@ router.put(
         )
         .get(req.user.id);
       if (
+        sync_listings !== false &&
         currentUser?.role === "supplier" &&
         coords.valid &&
         isWithinRoxas(coords.lat, coords.lng)

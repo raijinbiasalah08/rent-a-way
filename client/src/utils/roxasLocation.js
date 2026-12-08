@@ -148,6 +148,82 @@ export const ROXAS_BARANGAYS = [
 
 export const BARANGAY_NAMES = ROXAS_BARANGAYS.map((b) => b.name);
 
+export const ROXAS_LANDMARKS = [
+  {
+    name: "Roxas Public Market",
+    barangay: "Paclasan",
+    lat: 12.5847,
+    lng: 121.5156,
+    note: "Town proper market & commercial hub",
+  },
+  {
+    name: "Roxas Municipal Hall",
+    barangay: "Paclasan",
+    lat: 12.5858,
+    lng: 121.5142,
+    note: "Municipal center",
+  },
+  {
+    name: "Port of Roxas (Dangay Port)",
+    barangay: "Dangay",
+    lat: 12.6004,
+    lng: 121.5262,
+    note: "RORO & coastal terminal",
+  },
+  {
+    name: "Oriental Mindoro Southern District Hospital",
+    barangay: "San Aquilino",
+    lat: 12.5964,
+    lng: 121.4876,
+    note: "District hospital along national road",
+  },
+  {
+    name: "Marcelo I. Cabrera Vocational High School",
+    barangay: "San Aquilino",
+    lat: 12.5959,
+    lng: 121.4836,
+    note: "San Aquilino school landmark",
+  },
+  {
+    name: "Bagumbayan Town Plaza",
+    barangay: "Bagumbayan",
+    lat: 12.5952,
+    lng: 121.5162,
+    note: "Poblacion central area",
+  },
+];
+
+function haversineKm(lat1, lng1, lat2, lng2) {
+  const toRad = (deg) => (deg * Math.PI) / 180;
+  const dLat = toRad(lat2 - lat1);
+  const dLng = toRad(lng2 - lng1);
+  const a =
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLng / 2) ** 2;
+  return 6371 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
+
+/**
+ * Find the nearest official Roxas barangay to any coordinate pair
+ */
+export function findNearestRoxasBarangay(lat, lng) {
+  const numLat = Number(lat);
+  const numLng = Number(lng);
+  if (!Number.isFinite(numLat) || !Number.isFinite(numLng)) {
+    return { ...ROXAS_BARANGAYS[0], distanceKm: 0 };
+  }
+  let best = ROXAS_BARANGAYS[0];
+  let bestDist = Infinity;
+  for (const b of ROXAS_BARANGAYS) {
+    const d = haversineKm(numLat, numLng, b.lat, b.lng);
+    if (d < bestDist) {
+      bestDist = d;
+      best = b;
+    }
+  }
+  return { ...best, distanceKm: bestDist };
+}
+
 /**
  * Validates if coordinates fall within Roxas, Oriental Mindoro boundaries
  */
