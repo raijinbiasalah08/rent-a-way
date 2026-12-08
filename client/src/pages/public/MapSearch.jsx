@@ -1001,7 +1001,7 @@ export default function MapSearch() {
             });
           }}
         >
-          <RoxasBasemap switchPosition="bottomleft" />
+          <RoxasBasemap switchPosition="bottomleft" defaultView="satellite" />
           <ZoomControl position="bottomright" />
 
           <MapController

@@ -21,8 +21,8 @@ const BOUNDARY_CREDIT =
   'Boundary: NAMRIA/PSA via <a href="https://github.com/faeldon/philippines-json-maps">Philippine JSON Maps</a>';
 
 const VIEWS = [
-  { id: "streets", label: "Map" },
   { id: "satellite", label: "Satellite" },
+  { id: "streets", label: "Map" },
 ];
 
 const RETRY_AFTER_MS = 6000;
@@ -138,8 +138,11 @@ function supportsWebGL() {
   }
 }
 
-export default function RoxasBasemap({ switchPosition = "topright" }) {
-  const [view, setView] = useState("streets");
+export default function RoxasBasemap({
+  switchPosition = "topright",
+  defaultView = "satellite",
+}) {
+  const [view, setView] = useState(defaultView);
   const [vector, setVector] = useState(supportsWebGL);
   const showImageryOnly = useCallback(() => setVector(false), []);
 

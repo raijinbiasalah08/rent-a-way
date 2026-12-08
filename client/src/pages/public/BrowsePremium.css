@@ -240,6 +240,16 @@
   border-color: rgba(16, 27, 48, 0.22);
 }
 
+.browse-cat-tile:active {
+  scale: 0.98;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .browse-cat-tile:active {
+    scale: none;
+  }
+}
+
 .browse-cat-tile.is-active {
   border-color: #101b30;
   background: #101b30;

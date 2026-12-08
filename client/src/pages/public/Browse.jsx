@@ -988,7 +988,7 @@ export default function Browse() {
                 </span>
                 <span className="browse-cat-tile-text">
                   <strong>{tile.label}</strong>
-                  <small>{tile.sub}</small>
+                  <small aria-hidden="true">{tile.sub}</small>
                 </span>
               </button>
             ))}
