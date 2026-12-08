@@ -706,110 +706,201 @@
     font-size: 13.5px;
   }
 
+  .browse-section-head {
+    margin-bottom: 10px;
+  }
+
+  .browse-section-eyebrow {
+    font-size: 9.5px;
+  }
+
+  .browse-section-head h2 {
+    font-size: 17px;
+  }
+
+  .browse-carousel-arrow {
+    width: 30px;
+    height: 30px;
+  }
+
+  .browse-cat-shelf-section {
+    margin-bottom: 16px;
+  }
+
   .browse-cat-tile {
-    min-width: 132px;
-    padding: 7px 11px 7px 8px;
-    border-radius: 14px;
+    min-width: 118px;
+    gap: 7px;
+    padding: 6px 9px 6px 7px;
+    border-radius: 12px;
   }
 
   .browse-cat-tile-icon {
-    width: 34px;
-    height: 34px;
+    width: 30px;
+    height: 30px;
+    border-radius: 9px;
   }
 
-  .browse-spotlight-section {
-    margin-bottom: 20px;
+  .browse-cat-tile-icon img {
+    width: 20px;
+    height: 20px;
   }
 
-  .browse-spotlight-card {
-    border-radius: 18px;
-  }
-
-  .browse-spotlight-media {
-    height: 168px;
-  }
-
-  .browse-spotlight-badge {
-    top: 10px;
-    left: 10px;
-    padding: 4px 10px;
-    font-size: 11px;
-  }
-
-  .browse-spotlight-body {
-    gap: 12px;
-    padding: 13px 14px 14px;
-  }
-
-  .browse-spotlight-meta-row {
-    margin-bottom: 5px;
-  }
-
-  .browse-spotlight-title {
-    font-size: 18px;
-  }
-
-  .browse-spotlight-loc {
-    margin-top: 4px;
-    font-size: 12.5px;
-  }
-
-  .browse-spotlight-desc {
-    margin-top: 6px;
-    font-size: 12.5px;
-    line-height: 1.45;
-  }
-
-  .browse-spotlight-facts {
-    gap: 5px;
-    margin-top: 9px;
-  }
-
-  .browse-spotlight-facts > span {
-    padding: 4px 8px;
-    font-size: 11px;
-  }
-
-  .browse-spotlight-footer {
-    gap: 8px;
-    padding-top: 11px;
-  }
-
-  .browse-spotlight-price strong {
-    font-size: 21px;
-  }
-
-  .browse-spotlight-price span {
+  .browse-cat-tile-text strong {
     font-size: 12px;
   }
 
+  .browse-cat-tile-text small {
+    font-size: 10px;
+  }
+
+  .browse-spotlight-section {
+    margin-bottom: 16px;
+  }
+
+  .browse-spotlight-card {
+    border-radius: 15px;
+  }
+
+  .browse-spotlight-media {
+    height: 124px;
+  }
+
+  .browse-spotlight-badge {
+    top: 8px;
+    left: 8px;
+    padding: 3px 8px;
+    font-size: 10px;
+  }
+
+  .browse-spotlight-body {
+    gap: 8px;
+    padding: 10px 12px 11px;
+  }
+
+  .browse-spotlight-meta-row {
+    margin-bottom: 3px;
+  }
+
+  .browse-layout-b .browse-spotlight-meta-row .browse-card-code-badge,
+  .browse-layout-b .browse-spotlight-meta-row .browse-card-distance {
+    padding: 2px 7px;
+    font-size: 9.5px;
+  }
+
+  .browse-spotlight-title {
+    font-size: 15.5px;
+    line-height: 1.2;
+  }
+
+  .browse-spotlight-loc {
+    margin-top: 2px;
+    font-size: 11.5px;
+  }
+
+  .browse-spotlight-desc {
+    margin-top: 4px;
+    font-size: 11.5px;
+    line-height: 1.35;
+    -webkit-line-clamp: 1;
+  }
+
+  .browse-spotlight-facts {
+    gap: 4px;
+    margin-top: 6px;
+  }
+
+  .browse-spotlight-facts > span {
+    padding: 2px 7px;
+    font-size: 10px;
+  }
+
+  .browse-spotlight-facts > span:nth-child(n + 3) {
+    display: none;
+  }
+
+  .browse-spotlight-footer {
+    gap: 6px 8px;
+    padding-top: 8px;
+  }
+
+  .browse-spotlight-price strong {
+    font-size: 17px;
+  }
+
+  .browse-spotlight-price span {
+    font-size: 10.5px;
+  }
+
   .browse-spotlight-ctas {
-    width: 100%;
+    width: auto;
+    gap: 5px;
   }
 
   .browse-spotlight-msg,
   .browse-spotlight-cta {
-    min-height: 38px;
-    padding: 0 13px;
-    font-size: 12.5px;
+    min-height: 32px;
+    padding: 0 10px;
+    font-size: 11px;
+    gap: 4px;
   }
 
   .browse-spotlight-cta {
-    flex: 1;
-    justify-content: center;
+    flex: 0 0 auto;
+    padding: 0 12px;
+  }
+
+  .browse-spotlight-dots {
+    margin-top: 8px;
   }
 
   .browse-shelf-section {
-    margin-bottom: 20px;
+    margin-bottom: 16px;
+  }
+
+  .browse-shelf-rail {
+    gap: 8px;
   }
 
   .browse-shelf-card {
-    width: 208px;
-    border-radius: 16px;
+    width: 176px;
+    border-radius: 14px;
   }
 
   .browse-shelf-photo {
-    height: 112px;
+    height: 92px;
+  }
+
+  .browse-shelf-cat,
+  .browse-shelf-avail {
+    top: 6px;
+    padding: 2px 7px;
+    font-size: 9.5px;
+  }
+
+  .browse-shelf-cat {
+    left: 6px;
+  }
+
+  .browse-shelf-avail {
+    right: 6px;
+  }
+
+  .browse-shelf-meta {
+    padding: 7px 9px;
+    gap: 6px;
+  }
+
+  .browse-shelf-title {
+    font-size: 12px;
+  }
+
+  .browse-shelf-loc {
+    font-size: 10.5px;
+  }
+
+  .browse-shelf-price {
+    padding: 3px 8px;
+    font-size: 10.5px;
   }
 }
 .browse-layout-b .browse-intro h1 {
@@ -1184,46 +1275,52 @@
   .browse-layout-b .browse-view-toggle > * {
     min-height: 44px;
   }
+  .browse-layout-b .browse-product-grid,
+  .browse-layout-b .browse-product-grid.single-result,
+  .browse-layout-b .browse-product-grid:not(.single-result) {
+    gap: 8px;
+  }
   .browse-layout-b .browse-reference-card {
-    border-radius: 15px;
+    border-radius: 13px;
   }
   .browse-layout-b .browse-card-hero {
-    aspect-ratio: 4 / 3;
+    aspect-ratio: 16 / 10;
   }
   .browse-layout-b .browse-card-category {
-    top: 8px;
-    left: 8px;
-    max-width: calc(100% - 54px);
-    padding: 4px 8px;
-    font-size: 10.5px;
+    top: 6px;
+    left: 6px;
+    max-width: calc(100% - 44px);
+    padding: 2px 7px;
+    font-size: 9.5px;
   }
   .browse-layout-b .browse-card-availability {
-    bottom: 8px;
-    left: 8px;
-    padding: 3px 8px;
-    font-size: 10.5px;
+    bottom: 6px;
+    left: 6px;
+    padding: 2px 6px;
+    font-size: 9.5px;
   }
   .browse-layout-b .browse-card-favorite {
-    top: 8px;
-    right: 8px;
-    width: 34px;
-    height: 34px;
+    top: 6px;
+    right: 6px;
+    width: 28px;
+    height: 28px;
   }
   .browse-layout-b .browse-card-favorite svg {
-    width: 16px;
-    height: 16px;
+    width: 14px;
+    height: 14px;
   }
   .browse-layout-b .browse-card-hero .browse-gallery-arrow {
     display: none;
   }
   .browse-layout-b .browse-card-hero .browse-gallery-count {
-    right: 8px;
-    bottom: 8px;
-    font-size: 11px;
+    right: 6px;
+    bottom: 6px;
+    padding: 2px 6px;
+    font-size: 9.5px;
   }
   .browse-layout-b .browse-card-body {
-    gap: 4px;
-    padding: 10px;
+    gap: 3px;
+    padding: 8px;
   }
   .browse-layout-b .browse-card-badge-slot,
   .browse-layout-b .browse-card-facts,
@@ -1234,36 +1331,70 @@
   }
   .browse-layout-b .browse-card-title {
     display: -webkit-box;
-    min-height: 2.4em;
-    font-size: 14px;
+    min-height: 0;
+    margin: 0;
+    font-size: 13px;
     line-height: 1.2;
     white-space: normal;
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 2;
   }
-  .browse-layout-b .browse-card-location,
-  .browse-layout-b .browse-card-distance {
-    font-size: 11.5px;
+  .browse-layout-b .browse-card-location-line {
+    gap: 3px;
   }
   .browse-layout-b .browse-card-location {
     flex: 1 1 100%;
+    gap: 3px;
+    font-size: 10.5px;
+  }
+  .browse-layout-b .browse-card-location svg {
+    width: 11px;
+    height: 11px;
+  }
+  .browse-layout-b .browse-card-distance {
+    padding: 2px 6px;
+    font-size: 9.5px;
+  }
+  .browse-layout-b .browse-card-distance svg {
+    width: 10px;
+    height: 10px;
+  }
+  .browse-layout-b .browse-card-price {
+    gap: 4px;
+    margin-top: 3px;
   }
   .browse-layout-b .browse-card-price strong {
-    font-size: 17px;
+    font-size: 15px;
   }
   .browse-layout-b .browse-card-price span {
-    font-size: 11px;
+    font-size: 10px;
   }
   .browse-layout-b .browse-card-supplier {
-    padding-top: 8px;
+    padding-top: 6px;
+    margin-top: auto;
+    gap: 5px;
+  }
+  .browse-layout-b .browse-card-actions {
+    gap: 5px;
   }
   .browse-layout-b .browse-card-actions > a:not(.browse-card-view) {
-    width: 36px;
-    height: 36px;
+    width: 30px;
+    height: 30px;
+  }
+  .browse-layout-b .browse-card-actions > a:not(.browse-card-view) svg {
+    width: 13px;
+    height: 13px;
   }
   .browse-layout-b .browse-card-actions > a.browse-card-view {
-    min-height: 36px;
+    min-height: 30px;
     flex: 1;
     justify-content: center;
+    padding: 0 8px;
+    border-radius: 8px;
+    font-size: 11px;
+  }
+  .browse-layout-b .browse-card-actions > a.browse-card-view svg {
+    width: 12px;
+    height: 12px;
   }
 }
