@@ -256,7 +256,7 @@ export default function Navbar({ workspaceRole }) {
       className={
         workspaceRole
           ? "ledger-header sticky top-0 z-50 text-white"
-          : "bg-[#0f1729] text-white shadow-md sticky top-0 z-50"
+          : "public-studio-header sticky top-0 z-50"
       }
       onKeyDown={(event) => {
         if (event.key === "Escape" && isOpen) {
@@ -297,7 +297,13 @@ export default function Navbar({ workspaceRole }) {
             />
 
             <div className="leading-none">
-              <div className="font-bold text-white text-base tracking-tight">
+              <div
+                className={
+                  workspaceRole
+                    ? "font-bold text-white text-base tracking-tight"
+                    : "font-extrabold text-[#101b30] text-base tracking-tight"
+                }
+              >
                 Rent-A-Way
               </div>
               <div className="sr-only">Find Better Ways to Save</div>
@@ -318,25 +324,31 @@ export default function Navbar({ workspaceRole }) {
             className={
               workspaceRole
                 ? "ledger-public-links hidden lg:flex"
-                : "hidden lg:flex items-center gap-6 text-sm font-medium"
+                : "public-pill-nav hidden lg:inline-flex items-center"
             }
           >
             <Link
               to="/browse"
+              aria-current={pathname === "/browse" ? "page" : undefined}
               className={
-                pathname === "/browse"
-                  ? "text-amber-300"
-                  : "text-slate-200 hover:text-white"
+                workspaceRole
+                  ? pathname === "/browse"
+                    ? "text-amber-300"
+                    : "text-slate-200 hover:text-white"
+                  : `public-pill-link ${pathname === "/browse" ? "is-active" : ""}`
               }
             >
               Browse rentals
             </Link>
             <Link
               to="/map"
+              aria-current={pathname === "/map" ? "page" : undefined}
               className={
-                pathname === "/map"
-                  ? "text-amber-300"
-                  : "text-slate-200 hover:text-white"
+                workspaceRole
+                  ? pathname === "/map"
+                    ? "text-amber-300"
+                    : "text-slate-200 hover:text-white"
+                  : `public-pill-link ${pathname === "/map" ? "is-active" : ""}`
               }
             >
               Roxas map
@@ -345,9 +357,11 @@ export default function Navbar({ workspaceRole }) {
               to="/how-it-works"
               aria-current={guideActive ? "page" : undefined}
               className={
-                guideActive
-                  ? "text-amber-300"
-                  : "text-slate-200 hover:text-white"
+                workspaceRole
+                  ? guideActive
+                    ? "text-amber-300"
+                    : "text-slate-200 hover:text-white"
+                  : `public-pill-link ${guideActive ? "is-active" : ""}`
               }
             >
               How it works
@@ -356,9 +370,11 @@ export default function Navbar({ workspaceRole }) {
               to="/community"
               aria-current={communityActive ? "page" : undefined}
               className={
-                communityActive
-                  ? "text-amber-300"
-                  : "text-slate-200 hover:text-white"
+                workspaceRole
+                  ? communityActive
+                    ? "text-amber-300"
+                    : "text-slate-200 hover:text-white"
+                  : `public-pill-link ${communityActive ? "is-active" : ""}`
               }
             >
               Community
@@ -369,9 +385,13 @@ export default function Navbar({ workspaceRole }) {
                 onClick={handleInstallClick}
                 aria-label="Install Rent-A-Way"
                 title="Install Rent-A-Way"
-                className="p-2 text-slate-300 hover:text-white"
+                className={
+                  workspaceRole
+                    ? "p-2 text-slate-300 hover:text-white"
+                    : "public-pill-install"
+                }
               >
-                <Download size={17} />
+                <Download size={16} />
               </button>
             )}
           </div>
@@ -412,13 +432,21 @@ export default function Navbar({ workspaceRole }) {
               <>
                 <Link
                   to="/login"
-                  className="flex items-center gap-1.5 border border-gray-500 text-gray-200 hover:border-white hover:text-white text-sm font-medium px-4 py-2 rounded-lg transition"
+                  className={
+                    workspaceRole
+                      ? "flex items-center gap-1.5 border border-gray-500 text-gray-200 hover:border-white hover:text-white text-sm font-medium px-4 py-2 rounded-lg transition"
+                      : "public-signin-pill"
+                  }
                 >
                   <User className="w-4 h-4" /> Sign in
                 </Link>
                 <Link
                   to="/register-supplier"
-                  className="flex items-center gap-1.5 bg-amber-400 hover:bg-amber-300 text-slate-950 text-sm font-semibold px-4 py-2 rounded-lg transition"
+                  className={
+                    workspaceRole
+                      ? "flex items-center gap-1.5 bg-amber-400 hover:bg-amber-300 text-slate-950 text-sm font-semibold px-4 py-2 rounded-lg transition"
+                      : "public-cta-pill"
+                  }
                 >
                   <span aria-hidden="true">+</span> List a rental
                 </Link>
@@ -428,9 +456,13 @@ export default function Navbar({ workspaceRole }) {
                 <Link
                   to="/messages"
                   aria-label="Messages"
-                  className="text-gray-300 hover:text-white transition p-2 relative"
+                  className={
+                    workspaceRole
+                      ? "text-gray-300 hover:text-white transition p-2 relative"
+                      : "public-icon-pill relative"
+                  }
                 >
-                  <MessageCircle className="w-5 h-5" />
+                  <MessageCircle className="w-4 h-4" />
                 </Link>
 
                 <div className="relative" {...disclosure(setNotifOpen)}>
@@ -442,11 +474,15 @@ export default function Navbar({ workspaceRole }) {
                     }
                     aria-expanded={notifOpen}
                     onClick={() => setNotifOpen(!notifOpen)}
-                    className="text-gray-300 hover:text-white transition p-2 relative"
+                    className={
+                      workspaceRole
+                        ? "text-gray-300 hover:text-white transition p-2 relative"
+                        : "public-icon-pill relative"
+                    }
                   >
-                    <Bell className="w-5 h-5" />
+                    <Bell className="w-4 h-4" />
                     {unreadCount > 0 && (
-                      <span className="absolute top-1 right-1 w-2.5 h-2.5 bg-red-500 rounded-full border-2 border-[#0f1729]"></span>
+                      <span className="absolute top-1 right-1 w-2.5 h-2.5 bg-red-500 rounded-full border-2 border-white"></span>
                     )}
                   </button>
                   {notifOpen && (
@@ -522,7 +558,11 @@ export default function Navbar({ workspaceRole }) {
                     onClick={() => setProfileOpen(!profileOpen)}
                     aria-expanded={profileOpen}
                     aria-label="Account menu"
-                    className="flex items-center gap-2 bg-[#1a2744] hover:bg-[#1e2f50] border border-[#2a3a5c] px-3 py-1.5 rounded-full transition"
+                    className={
+                      workspaceRole
+                        ? "flex items-center gap-2 bg-[#1a2744] hover:bg-[#1e2f50] border border-[#2a3a5c] px-3 py-1.5 rounded-full transition"
+                        : "public-account-pill"
+                    }
                   >
                     {user.avatar ? (
                       <img
@@ -531,7 +571,7 @@ export default function Navbar({ workspaceRole }) {
                         className="w-6 h-6 rounded-full object-cover"
                       />
                     ) : (
-                      <div className="w-6 h-6 rounded-full bg-amber-500 flex items-center justify-center text-[10px] font-bold text-white">
+                      <div className="w-6 h-6 rounded-full bg-[#ffc52f] flex items-center justify-center text-[11px] font-extrabold text-[#101b30]">
                         {user.name?.charAt(0)}
                       </div>
                     )}
@@ -539,13 +579,13 @@ export default function Navbar({ workspaceRole }) {
                       className={
                         workspaceRole
                           ? "hidden text-sm font-medium text-gray-200 sm:inline"
-                          : "text-sm font-medium text-gray-200"
+                          : "text-sm font-bold text-[#101b30]"
                       }
                     >
                       {user.name?.split(" ")[0]}
                     </span>
                     <ChevronDown
-                      className={`w-3.5 h-3.5 text-gray-400 transition-transform ${profileOpen ? "rotate-180" : ""}`}
+                      className={`w-3.5 h-3.5 ${workspaceRole ? "text-gray-400" : "text-slate-500"} transition-transform ${profileOpen ? "rotate-180" : ""}`}
                     />
                   </button>
 
@@ -646,7 +686,7 @@ export default function Navbar({ workspaceRole }) {
 
           {/* Mobile hamburger */}
           <button
-            className={`ledger-header-menu lg:hidden text-gray-300 hover:text-white p-2 ${user ? "hidden" : ""}`}
+            className={`ledger-header-menu lg:hidden p-2 rounded-full ${workspaceRole ? "text-gray-300 hover:text-white" : "text-[#101b30] hover:bg-slate-200/70"} ${user ? "hidden" : ""}`}
             aria-label={isOpen ? "Close navigation" : "Open navigation"}
             aria-expanded={isOpen}
             aria-controls="mobile-navigation"

@@ -1,4 +1,3 @@
-import { Car, Building2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { Helmet } from "react-helmet-async";
@@ -11,23 +10,16 @@ import {
   Star,
   ChevronRight,
   SlidersHorizontal,
-  X,
   Navigation,
   LayoutGrid,
-  Camera,
-  Tent,
-  Dumbbell,
-  Calendar,
-  Home,
-  GraduationCap,
   RotateCcw,
   Heart,
   ChevronLeft,
   AlertCircle,
   MessageSquare,
-  Package,
   Check,
   Share2,
+  Sparkles,
 } from "lucide-react";
 import { getProducts } from "../../api/products";
 import { useFavorites } from "../../context/FavoritesContext";
@@ -38,17 +30,6 @@ import { apiAssetUrl } from "../../config";
 import "./Browse.css";
 import "./BrowsePremium.css";
 
-const CATEGORIES = [
-  ["", "All rentals", LayoutGrid],
-  ["Cameras", "Cameras", Camera],
-  ["Camping", "Camping", Tent],
-  ["Sports", "Sports", Dumbbell],
-  ["Event", "Events", Calendar],
-  ["Household", "Household", Home],
-  ["School", "School", GraduationCap],
-  ["Vehicles", "Vehicles", Car],
-  ["Apartments", "Apartments", Building2],
-];
 const PAGE_SIZE = 6;
 const MARKETPLACE_FEATURES = [
   { icon: Search, label: "COMPARE LOCAL LISTINGS" },
@@ -336,6 +317,285 @@ function ProductCard({ product, wide, dateQuery }) {
     </article>
   );
 }
+const CATEGORY_TILES = [
+  { id: "", label: "All rentals", sub: "Full catalog", accent: "tile-navy", icon: null },
+  { id: "Cameras", label: "Cameras", sub: "Photo & video", accent: "tile-blue", icon: "/category-icons/camera.png" },
+  { id: "Camping", label: "Camping", sub: "Outdoor gear", accent: "tile-emerald", icon: "/category-icons/mountain.png" },
+  { id: "Sports", label: "Sports", sub: "Active & bikes", accent: "tile-teal", icon: "/category-icons/bicycle.png" },
+  { id: "Event", label: "Events", sub: "Sound & tents", accent: "tile-violet", icon: "/category-icons/calendar.png" },
+  { id: "Household", label: "Household", sub: "Home & tools", accent: "tile-slate", icon: "/category-icons/wrench.png" },
+  { id: "School", label: "School", sub: "Project kits", accent: "tile-amber", icon: "/category-icons/book.png" },
+  { id: "Vehicles", label: "Vehicles", sub: "Rides & vans", accent: "tile-indigo", icon: "/category-icons/car.png" },
+  { id: "Apartments", label: "Apartments", sub: "Local stays", accent: "tile-rose", icon: "/category-icons/apartment.png" },
+];
+
+function HeroSpotlightCarousel({ products, dateQuery }) {
+  const slides = products.slice(0, 5);
+  const [index, setIndex] = useState(0);
+  const [paused, setPaused] = useState(false);
+  const { favoriteIds, toggleFavorite } = useFavorites();
+  const { getItemDistance } = useCustomerLocation();
+
+  const slideCount = slides.length;
+  const safeIndex = slideCount ? index % slideCount : 0;
+
+  useEffect(() => {
+    setIndex(0);
+  }, [slideCount, slides[0]?.id]);
+
+  useEffect(() => {
+    if (slideCount < 2 || paused) return undefined;
+    const pref = window.matchMedia("(prefers-reduced-motion: reduce)");
+    if (pref.matches) return undefined;
+    const id = window.setInterval(() => {
+      setIndex((prev) => (prev + 1) % slideCount);
+    }, 6000);
+    return () => window.clearInterval(id);
+  }, [slideCount, paused]);
+
+  if (!slideCount) return null;
+  const current = slides[safeIndex];
+  const detailUrl = "/product/" + current.id + dateQuery;
+  const favorite = favoriteIds.has(current.id);
+  const distance = getItemDistance(current.latitude, current.longitude);
+  const [status, tone] = STATUS[current.availability] || STATUS.unavailable;
+  const heroImage =
+    current.primary_image || current.images?.[0]?.url || "";
+
+  return (
+    <section
+      className="browse-spotlight-section"
+      aria-label="Featured rentals spotlight"
+      onMouseEnter={() => setPaused(true)}
+      onMouseLeave={() => setPaused(false)}
+      onFocus={() => setPaused(true)}
+      onBlur={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget)) setPaused(false);
+      }}
+    >
+      <div className="browse-section-head">
+        <div>
+          <span className="browse-section-eyebrow">Spotlight Carousel</span>
+          <h2>Featured around Roxas</h2>
+        </div>
+        {slideCount > 1 && (
+          <div className="browse-carousel-controls">
+            <button
+              type="button"
+              className="browse-carousel-arrow"
+              aria-label="Previous featured rental"
+              onClick={() => setIndex((prev) => (prev - 1 + slideCount) % slideCount)}
+            >
+              <ChevronLeft size={17} />
+            </button>
+            <button
+              type="button"
+              className="browse-carousel-arrow"
+              aria-label="Next featured rental"
+              onClick={() => setIndex((prev) => (prev + 1) % slideCount)}
+            >
+              <ChevronRight size={17} />
+            </button>
+          </div>
+        )}
+      </div>
+
+      <article className="browse-spotlight-card">
+        <div className="browse-spotlight-media">
+          <Link to={detailUrl} aria-label={"View " + current.title}>
+            <img
+              key={current.id}
+              src={heroImage ? apiAssetUrl(heroImage) : "/placeholder.svg"}
+              alt={current.title}
+              onError={(event) => {
+                if (!event.currentTarget.src.endsWith("/placeholder.svg"))
+                  event.currentTarget.src = "/placeholder.svg";
+              }}
+            />
+          </Link>
+          <span className="browse-spotlight-badge">
+            <Sparkles size={12} aria-hidden="true" />
+            Featured · {current.category || "Rental"}
+          </span>
+          <span className={"browse-card-availability " + tone}>{status}</span>
+          <button
+            type="button"
+            className={"browse-card-favorite " + (favorite ? "is-saved" : "")}
+            aria-label={(favorite ? "Remove" : "Save") + " " + current.title}
+            aria-pressed={favorite}
+            onClick={() => toggleFavorite(current.id)}
+          >
+            <Heart size={19} fill={favorite ? "currentColor" : "none"} />
+          </button>
+        </div>
+
+        <div className="browse-spotlight-body">
+          <div>
+            <div className="browse-spotlight-meta-row">
+              <span className="browse-card-code-badge">
+                {getListingCode(current)}
+              </span>
+              {distance && (
+                <span className="browse-card-distance">
+                  <Navigation size={12} aria-hidden="true" />
+                  {distance}
+                </span>
+              )}
+            </div>
+            <h3 className="browse-spotlight-title">
+              <Link to={detailUrl}>{current.title}</Link>
+            </h3>
+            <p className="browse-spotlight-loc">
+              <MapPin size={15} aria-hidden="true" />
+              <span>
+                {current.barangay
+                  ? current.barangay + ", Roxas"
+                  : current.location || "Roxas, Oriental Mindoro"}
+              </span>
+            </p>
+            {(current.specs || current.description) && (
+              <p className="browse-spotlight-desc">
+                {current.specs || current.description}
+              </p>
+            )}
+            <div className="browse-spotlight-facts">
+              <span>
+                <CalendarDays size={14} aria-hidden="true" />
+                {current.min_days || 1}–{current.max_days || 30} days
+              </span>
+              <span>
+                <Star size={14} aria-hidden="true" />
+                {Number(current.avg_rating) > 0
+                  ? Number(current.avg_rating).toFixed(1)
+                  : "New listing"}
+              </span>
+              <span>
+                Listed by <strong>{current.supplier_name || "Local supplier"}</strong>
+              </span>
+            </div>
+          </div>
+
+          <div className="browse-spotlight-footer">
+            <div className="browse-spotlight-price">
+              <strong>
+                ₱{Number(current.price_per_day || 0).toLocaleString("en-PH")}
+              </strong>
+              <span>per day</span>
+            </div>
+            <div className="browse-spotlight-ctas">
+              {current.supplier_id && (
+                <Link
+                  to={"/messages?userId=" + encodeURIComponent(current.supplier_id)}
+                  className="browse-spotlight-msg"
+                >
+                  <MessageSquare size={15} aria-hidden="true" />
+                  Message
+                </Link>
+              )}
+              <Link to={detailUrl} className="browse-spotlight-cta">
+                Check dates <ArrowRight size={15} aria-hidden="true" />
+              </Link>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      {slideCount > 1 && (
+        <div className="browse-spotlight-dots" role="tablist" aria-label="Featured slides">
+          {slides.map((item, idx) => (
+            <button
+              key={item.id}
+              type="button"
+              role="tab"
+              aria-selected={idx === safeIndex}
+              aria-label={`Show featured rental ${idx + 1}: ${item.title}`}
+              className={idx === safeIndex ? "is-active" : ""}
+              onClick={() => setIndex(idx)}
+            />
+          ))}
+        </div>
+      )}
+    </section>
+  );
+}
+
+function ReadyTodayShelf({ products, dateQuery }) {
+  const railRef = useRef(null);
+  const ready = products.filter(
+    (p) => !p.availability || p.availability === "available" || p.availability === "limited",
+  );
+  const items = ready.length ? ready : products;
+  if (items.length < 2) return null;
+
+  const scrollBy = (dir) => {
+    railRef.current?.scrollBy({ left: dir * 320, behavior: "smooth" });
+  };
+
+  return (
+    <section className="browse-shelf-section" aria-label="Ready to rent today">
+      <div className="browse-section-head">
+        <div>
+          <span className="browse-section-eyebrow">Quick Shelf</span>
+          <h2>Ready to rent today</h2>
+        </div>
+        <div className="browse-carousel-controls">
+          <button
+            type="button"
+            className="browse-carousel-arrow"
+            aria-label="Scroll shelf left"
+            onClick={() => scrollBy(-1)}
+          >
+            <ChevronLeft size={17} />
+          </button>
+          <button
+            type="button"
+            className="browse-carousel-arrow"
+            aria-label="Scroll shelf right"
+            onClick={() => scrollBy(1)}
+          >
+            <ChevronRight size={17} />
+          </button>
+        </div>
+      </div>
+
+      <div ref={railRef} className="browse-shelf-rail">
+        {items.map((item) => {
+          const detailUrl = "/product/" + item.id + dateQuery;
+          const img = item.primary_image || item.images?.[0]?.url || "";
+          return (
+            <Link key={item.id} to={detailUrl} className="browse-shelf-card">
+              <div className="browse-shelf-photo">
+                <img
+                  src={img ? apiAssetUrl(img) : "/placeholder.svg"}
+                  alt=""
+                  loading="lazy"
+                  onError={(e) => {
+                    if (!e.currentTarget.src.endsWith("/placeholder.svg"))
+                      e.currentTarget.src = "/placeholder.svg";
+                  }}
+                />
+                <span className="browse-shelf-cat">{item.category}</span>
+                <span className="browse-shelf-avail">Available</span>
+              </div>
+              <div className="browse-shelf-meta">
+                <div className="min-w-0">
+                  <div className="browse-shelf-title">{item.title}</div>
+                  <div className="browse-shelf-loc">
+                    {item.barangay ? `${item.barangay}, Roxas` : item.location || "Roxas"}
+                  </div>
+                </div>
+                <span className="browse-shelf-price">
+                  ₱{Number(item.price_per_day || 0).toLocaleString("en-PH")}
+                </span>
+              </div>
+            </Link>
+          );
+        })}
+      </div>
+    </section>
+  );
+}
+
 export default function Browse() {
   const [searchParams, setSearchParams] = useSearchParams();
   const queryKey = searchParams.toString();
@@ -517,197 +777,231 @@ export default function Browse() {
         />
       </Helmet>
       <div className="browse-container">
-        <header className="browse-intro">
-          <h1>Browse rentals</h1>
-          <p className="browse-intro-copy">
-            Equipment, vehicles and apartments in Roxas.
-          </p>
-        </header>
-        <form
-          id="browse-search"
-          onSubmit={submit}
-          className={`browse-search-bar ${filtersOpen ? "filters-expanded" : ""}`}
-          onKeyDown={(e) => {
-            if (e.key === "Escape") {
-              const panel = e.target.closest("details[open]");
-              if (panel) {
-                panel.open = false;
-                panel.querySelector("summary")?.focus();
+        {/* Style 3: Airy Light Studio Hero + seamless floating search capsule */}
+        <section className="browse-hero-studio" aria-label="Search Roxas rentals">
+          <div className="browse-hero-meta-row">
+            <span className="browse-hero-eyebrow">Roxas, Oriental Mindoro</span>
+            <Link to={mapUrl} className="browse-hero-map-pill">
+              <MapPin size={14} aria-hidden="true" />
+              Map
+            </Link>
+          </div>
+          <div className="browse-hero-studio-copy">
+            <h1>
+              {category
+                ? `${category} rentals in Roxas.`
+                : "Find gear, vehicles & stays nearby."}
+            </h1>
+            <p className="browse-hero-copy">
+              Compare local listings and book directly with suppliers around
+              Roxas.
+            </p>
+          </div>
+
+          <form
+            id="browse-search"
+            onSubmit={submit}
+            className={`browse-search-bar ${filtersOpen ? "filters-expanded" : ""}`}
+            onKeyDown={(e) => {
+              if (e.key === "Escape") {
+                const panel = e.target.closest("details[open]");
+                if (panel) {
+                  panel.open = false;
+                  panel.querySelector("summary")?.focus();
+                }
               }
-            }
-          }}
-          onInvalid={() => {
-            setFiltersOpen(true);
-            if (budgetPanel.current) budgetPanel.current.open = true;
-          }}
-          aria-label="Search rentals"
-        >
-          <label className="browse-search-field">
-            <Search size={22} aria-hidden="true" />
-            <span className="sr-only">Search rentals</span>
-            <input
-              value={draft.q}
-              onChange={(e) => change("q", e.target.value)}
-              placeholder="Search rentals…"
-              maxLength={200}
-            />
-          </label>
-          <label id="browse-location-filter" className="browse-location-field">
-            <MapPin size={22} aria-hidden="true" />
-            <span>
-              <span className="browse-field-label">Location</span>
-              <select
-                aria-label="Search location"
-                value={draft.barangay}
-                onChange={(e) => change("barangay", e.target.value)}
-              >
-                <option value="">All barangays</option>
-                {ROXAS_BARANGAYS.map((b) => (
-                  <option key={b.name} value={b.name}>
-                    {b.name}, Roxas
-                  </option>
-                ))}
-              </select>
-            </span>
-          </label>
-          <details
-            id="browse-date-filter"
-            ref={datePanel}
-            className="browse-date-picker"
+            }}
+            onInvalid={() => {
+              setFiltersOpen(true);
+              if (budgetPanel.current) budgetPanel.current.open = true;
+            }}
+            aria-label="Search rentals"
           >
-            <summary>
-              <CalendarDays size={22} />
+            <label className="browse-search-field">
+              <Search size={20} aria-hidden="true" />
+              <span className="sr-only">Search rentals</span>
+              <input
+                value={draft.q}
+                onChange={(e) => change("q", e.target.value)}
+                placeholder="Search rentals in Roxas…"
+                maxLength={200}
+              />
+            </label>
+            <label id="browse-location-filter" className="browse-location-field">
+              <MapPin size={18} aria-hidden="true" />
               <span>
-                <span className="browse-field-label">Rental dates</span>
-                <span className="browse-date-label">{dateLabel}</span>
-              </span>
-            </summary>
-            <div className="browse-date-panel">
-              <label>
-                Start date
-                <input
-                  ref={dateStart}
-                  type="date"
-                  min={today}
-                  value={draft.startDate}
-                  onChange={(e) => change("startDate", e.target.value)}
-                />
-              </label>
-              <label>
-                End date
-                <input
-                  type="date"
-                  min={draft.startDate || today}
-                  value={draft.endDate}
-                  onChange={(e) => change("endDate", e.target.value)}
-                />
-              </label>
-              <div className="flex items-center justify-between gap-3">
-                <button
-                  type="button"
-                  onClick={() => {
-                    change("startDate", "");
-                    change("endDate", "");
-                  }}
+                <span className="browse-field-label">Location</span>
+                <select
+                  aria-label="Search location"
+                  value={draft.barangay}
+                  onChange={(e) => change("barangay", e.target.value)}
                 >
-                  Clear dates
-                </button>
+                  <option value="">All barangays</option>
+                  {ROXAS_BARANGAYS.map((b) => (
+                    <option key={b.name} value={b.name}>
+                      {b.name}, Roxas
+                    </option>
+                  ))}
+                </select>
+              </span>
+            </label>
+            <details
+              id="browse-date-filter"
+              ref={datePanel}
+              className="browse-date-picker"
+            >
+              <summary>
+                <CalendarDays size={18} />
+                <span>
+                  <span className="browse-field-label">Rental dates</span>
+                  <span className="browse-date-label">{dateLabel}</span>
+                </span>
+              </summary>
+              <div className="browse-date-panel">
+                <label>
+                  Start date
+                  <input
+                    ref={dateStart}
+                    type="date"
+                    min={today}
+                    value={draft.startDate}
+                    onChange={(e) => change("startDate", e.target.value)}
+                  />
+                </label>
+                <label>
+                  End date
+                  <input
+                    type="date"
+                    min={draft.startDate || today}
+                    value={draft.endDate}
+                    onChange={(e) => change("endDate", e.target.value)}
+                  />
+                </label>
+                <div className="flex items-center justify-between gap-3">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      change("startDate", "");
+                      change("endDate", "");
+                    }}
+                  >
+                    Clear dates
+                  </button>
+                  <button type="submit" className="browse-primary">
+                    Apply dates
+                  </button>
+                </div>
+              </div>
+            </details>
+            <details
+              id="browse-budget-filter"
+              ref={budgetPanel}
+              className="browse-budget-picker"
+            >
+              <summary>
+                <SlidersHorizontal size={17} />
+                Daily budget
+              </summary>
+              <div className="browse-budget-panel">
+                <fieldset>
+                  <legend className="browse-filter-label">Daily budget</legend>
+                  <div className="browse-budget">
+                    <label>
+                      <span className="sr-only">Minimum daily price</span>
+                      <input
+                        form="browse-search"
+                        type="number"
+                        min="0"
+                        max="1000000"
+                        step="0.01"
+                        placeholder="₱ Min"
+                        value={draft.minPrice}
+                        onChange={(e) => change("minPrice", e.target.value)}
+                      />
+                    </label>
+                    <span>–</span>
+                    <label>
+                      <span className="sr-only">Maximum daily price</span>
+                      <input
+                        form="browse-search"
+                        type="number"
+                        min="0"
+                        max="1000000"
+                        step="0.01"
+                        placeholder="₱ Max"
+                        value={draft.maxPrice}
+                        onChange={(e) => change("maxPrice", e.target.value)}
+                      />
+                    </label>
+                  </div>
+                </fieldset>
                 <button type="submit" className="browse-primary">
-                  Apply dates
+                  Apply budget
                 </button>
               </div>
-            </div>
-          </details>
-          <details
-            id="browse-budget-filter"
-            ref={budgetPanel}
-            className="browse-budget-picker"
-          >
-            <summary>
-              <SlidersHorizontal size={18} />
-              Daily budget
-            </summary>
-            <div className="browse-budget-panel">
-              {" "}
-              <fieldset>
-                <legend className="browse-filter-label">Daily budget</legend>
-                <div className="browse-budget">
-                  <label>
-                    <span className="sr-only">Minimum daily price</span>
-                    <input
-                      form="browse-search"
-                      type="number"
-                      min="0"
-                      max="1000000"
-                      step="0.01"
-                      placeholder="₱ Min"
-                      value={draft.minPrice}
-                      onChange={(e) => change("minPrice", e.target.value)}
-                    />
-                  </label>
-                  <span>–</span>
-                  <label>
-                    <span className="sr-only">Maximum daily price</span>
-                    <input
-                      form="browse-search"
-                      type="number"
-                      min="0"
-                      max="1000000"
-                      step="0.01"
-                      placeholder="₱ Max"
-                      value={draft.maxPrice}
-                      onChange={(e) => change("maxPrice", e.target.value)}
-                    />
-                  </label>
-                </div>
-              </fieldset>
-              <button type="submit" className="browse-primary">
-                Apply budget
-              </button>
-            </div>
-          </details>
-          <button
-            type="button"
-            className="browse-mobile-filter-toggle browse-secondary"
-            aria-expanded={filtersOpen}
-            aria-controls="browse-location-filter browse-date-filter browse-budget-filter"
-            onClick={() => setFiltersOpen(!filtersOpen)}
-          >
-            <SlidersHorizontal size={16} />
-            {filtersOpen ? "Hide filters" : "Filters"}
-          </button>
-          <button className="browse-primary browse-search-submit" type="submit">
-            Search <ArrowRight size={17} className="sm:hidden" />
-          </button>
-        </form>
+            </details>
+            <button
+              type="button"
+              className="browse-mobile-filter-toggle browse-secondary"
+              aria-expanded={filtersOpen}
+              aria-controls="browse-location-filter browse-date-filter browse-budget-filter"
+              onClick={() => setFiltersOpen(!filtersOpen)}
+            >
+              <SlidersHorizontal size={16} />
+              {filtersOpen ? "Hide filters" : "Filters"}
+            </button>
+            <button className="browse-primary browse-search-submit" type="submit">
+              Search <ArrowRight size={17} className="sm:hidden" />
+            </button>
+          </form>
+        </section>
+
         {validation && (
           <p className="browse-validation" role="alert">
             {validation}
           </p>
         )}
-        <nav className="browse-categories" aria-label="Rental categories">
-          {CATEGORIES.map(([value, label, Icon]) => (
-            <button
-              type="button"
-              key={label}
-              aria-pressed={category === value}
-              onClick={() => updateParam("category", value)}
-              className={category === value ? "is-active" : ""}
-            >
-              {value ? (
-                <img
-                  src={`/category-icons/${{ Cameras: "camera", Camping: "mountain", Sports: "bicycle", Event: "calendar", Household: "wrench", School: "book", Vehicles: "car", Apartments: "apartment" }[value]}.png`}
-                  alt=""
-                  width="36"
-                  height="36"
-                />
-              ) : (
-                <Icon size={23} aria-hidden="true" />
-              )}
-              {label}
-            </button>
-          ))}
-        </nav>
+
+        {/* Curated Category Bento Shelf */}
+        <section className="browse-cat-shelf-section" aria-label="Browse by category">
+          <div className="browse-section-head">
+            <div>
+              <span className="browse-section-eyebrow">Categories</span>
+              <h2>Browse by category</h2>
+            </div>
+          </div>
+          <nav className="browse-cat-shelf" aria-label="Rental categories">
+            {CATEGORY_TILES.map((tile) => (
+              <button
+                type="button"
+                key={tile.label}
+                aria-pressed={category === tile.id}
+                onClick={() => updateParam("category", tile.id)}
+                className={`browse-cat-tile ${tile.accent} ${category === tile.id ? "is-active" : ""}`}
+              >
+                <span className="browse-cat-tile-icon" aria-hidden="true">
+                  {tile.icon ? (
+                    <img src={tile.icon} alt="" width="30" height="30" />
+                  ) : (
+                    <LayoutGrid size={20} />
+                  )}
+                </span>
+                <span className="browse-cat-tile-text">
+                  <strong>{tile.label}</strong>
+                  <small>{tile.sub}</small>
+                </span>
+              </button>
+            ))}
+          </nav>
+        </section>
+
+        {/* Featured Hero Spotlight Carousel + Ready Today Shelf on Page 1 */}
+        {!loading && !error && page === 1 && products.length > 0 && (
+          <>
+            <HeroSpotlightCarousel products={products} dateQuery={dateQuery} />
+            <ReadyTodayShelf products={products} dateQuery={dateQuery} />
+          </>
+        )}
         <div className="browse-body">
           <section className="browse-results" aria-label="Rental results">
             <div className="browse-results-heading">
