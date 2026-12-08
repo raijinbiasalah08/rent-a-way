@@ -1,26 +1,177 @@
-import WorkspacePage, { WorkspaceEmpty } from "../../components/WorkspacePage";
-import ListingSearch, { matchesListing } from "../../components/ListingSearch";
-import { useState, useEffect } from "react";
+import { memo, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import {
-  Plus,
-  Edit2,
-  Trash2,
-  Package,
-  MapPin,
-  Tag,
-  ToggleLeft,
-  ToggleRight,
   AlertTriangle,
+  ArrowRight,
+  CheckCircle2,
+  Clock,
+  Edit2,
+  Eye,
+  Package,
+  Plus,
+  Search,
+  Trash2,
+  X,
 } from "lucide-react";
+import WorkspacePage from "../../components/WorkspacePage";
+import LoadingSpinner from "../../components/LoadingSpinner";
+import { matchesListing } from "../../components/ListingSearch";
 import api from "../../api/axios";
 import { apiAssetUrl } from "../../config";
+import "./MyProducts.css";
 
-const AVAILABILITY_COLORS = {
-  available: "bg-green-100 text-green-700",
-  limited: "bg-amber-100 text-amber-700",
-  rented: "bg-blue-100 text-blue-700",
-};
+const formatNumber = new Intl.NumberFormat("en-PH").format;
+
+function StatusBadge({ status }) {
+  if (status === "available") {
+    return (
+      <span className="inv-status is-available">
+        <span className="inv-status-dot" aria-hidden="true" />
+        Available
+      </span>
+    );
+  }
+  if (status === "limited") {
+    return (
+      <span className="inv-status is-limited">
+        <span className="inv-status-dot" aria-hidden="true" />
+        Limited
+      </span>
+    );
+  }
+  return (
+    <span className="inv-status">
+      <span className="inv-status-dot" aria-hidden="true" />
+      Paused
+    </span>
+  );
+}
+
+const InventoryCard = memo(function InventoryCard({
+  product,
+  isUpdating,
+  isDeleting,
+  isConfirmingDelete,
+  onToggleAvailability,
+  onRequestDelete,
+  onConfirmDelete,
+  onCancelDelete,
+}) {
+  const isAvailable = product.availability === "available";
+  const minDays = Number(product.min_days || 1);
+  const categoryLabel =
+    product.category === "Event" ? "Events" : product.category || "Equipment";
+
+  return (
+    <article className="inv-card motion-card">
+      <div className="inv-photo">
+        {product.primary_image ? (
+          <img
+            src={apiAssetUrl(product.primary_image)}
+            alt={product.title}
+            loading="lazy"
+            onError={(e) => {
+              e.currentTarget.onerror = null;
+              e.currentTarget.src = "/placeholder.svg";
+            }}
+          />
+        ) : (
+          <div className="inv-photo-fallback" aria-hidden="true">
+            <Package size={32} />
+          </div>
+        )}
+
+        <StatusBadge status={product.availability || "available"} />
+
+        <Link
+          to={`/product/${product.id}`}
+          aria-label={`Preview public listing for ${product.title}`}
+          title="Preview public listing"
+          className="inv-eye"
+        >
+          <Eye size={15} aria-hidden="true" />
+        </Link>
+      </div>
+
+      <div className="inv-body">
+        <span className="inv-category">{categoryLabel}</span>
+        <h3 className="inv-title" title={product.title}>
+          {product.title}
+        </h3>
+
+        <div className="inv-price-row">
+          <p className="inv-price">
+            <strong>
+              ₱{formatNumber(Number(product.price_per_day || 0))}
+            </strong>
+            <span>/day</span>
+          </p>
+          <span className="inv-min-days">Min {minDays}d</span>
+        </div>
+
+        <div className="inv-toggle-row">
+          <button
+            type="button"
+            disabled={isUpdating}
+            aria-pressed={isAvailable}
+            onClick={() => onToggleAvailability(product)}
+            className={`inv-toggle-pill ${isAvailable ? "" : "is-off"}`}
+          >
+            <span className="inv-switch-track" aria-hidden="true" />
+            <span>
+              {isUpdating
+                ? "Updating…"
+                : isAvailable
+                  ? "Live · Available"
+                  : "Paused / Rented"}
+            </span>
+          </button>
+        </div>
+
+        <div className="inv-footer">
+          {isConfirmingDelete ? (
+            <div className="inv-confirm-row">
+              <button
+                type="button"
+                onClick={() => onConfirmDelete(product.id)}
+                disabled={isDeleting}
+                className="inv-confirm-yes"
+              >
+                {isDeleting ? "Deleting…" : "Yes, delete"}
+              </button>
+              <button
+                type="button"
+                onClick={onCancelDelete}
+                className="inv-confirm-cancel"
+              >
+                Cancel
+              </button>
+            </div>
+          ) : (
+            <>
+              <Link
+                to={`/supplier/products/${product.id}/edit`}
+                className="inv-edit-btn"
+              >
+                <Edit2 size={13} aria-hidden="true" />
+                Edit
+              </Link>
+              <button
+                type="button"
+                onClick={() => onRequestDelete(product.id)}
+                aria-label={`Delete ${product.title}`}
+                title="Delete listing"
+                className="inv-delete-btn"
+              >
+                <Trash2 size={14} aria-hidden="true" />
+              </button>
+            </>
+          )}
+        </div>
+      </div>
+    </article>
+  );
+});
 
 export default function MyProducts() {
   const [products, setProducts] = useState([]);
@@ -29,6 +180,10 @@ export default function MyProducts() {
   const [updatingId, setUpdatingId] = useState(null);
   const [confirmId, setConfirmId] = useState(null);
   const [error, setError] = useState("");
+  const [query, setQuery] = useState("");
+  const [statusFilter, setStatusFilter] = useState("all");
+  const [categoryFilter, setCategoryFilter] = useState("");
+  const [sort, setSort] = useState("newest");
 
   const fetchProducts = () => {
     setLoading(true);
@@ -83,196 +238,354 @@ export default function MyProducts() {
     }
   };
 
-  const [query, setQuery] = useState("");
-  const matches = products.filter((item) => matchesListing(item, query));
+  const availableCount = useMemo(
+    () => products.filter((item) => item.availability === "available").length,
+    [products],
+  );
+
+  const pausedCount = useMemo(
+    () => products.filter((item) => item.availability !== "available").length,
+    [products],
+  );
+
+  const categoryCounts = useMemo(() => {
+    const map = new Map();
+    products.forEach((item) => {
+      if (!item.category) return;
+      map.set(item.category, (map.get(item.category) || 0) + 1);
+    });
+    return [...map.entries()];
+  }, [products]);
+
+  const matches = useMemo(() => {
+    const filtered = products.filter((item) => {
+      if (!matchesListing(item, query)) return false;
+      if (statusFilter === "available" && item.availability !== "available") {
+        return false;
+      }
+      if (statusFilter === "paused" && item.availability === "available") {
+        return false;
+      }
+      if (categoryFilter && item.category !== categoryFilter) return false;
+      return true;
+    });
+
+    return [...filtered].sort((a, b) =>
+      sort === "low"
+        ? Number(a.price_per_day || 0) - Number(b.price_per_day || 0)
+        : sort === "high"
+          ? Number(b.price_per_day || 0) - Number(a.price_per_day || 0)
+          : 0,
+    );
+  }, [products, query, statusFilter, categoryFilter, sort]);
+
+  const hasFilters = Boolean(
+    query.trim() || statusFilter !== "all" || categoryFilter,
+  );
+
+  const resetFilters = () => {
+    setQuery("");
+    setStatusFilter("all");
+    setCategoryFilter("");
+  };
+
   return (
     <WorkspacePage
       eyebrow="Supplier workspace"
-      title="Inventory"
-      description="Manage your listings, availability, and daily rates."
+      title={
+        !loading && products.length > 0 ? (
+          <>
+            {formatNumber(products.length)}{" "}
+            {products.length === 1 ? "listing" : "listings"}{" "}
+            <em>in your catalog.</em>
+          </>
+        ) : (
+          <>
+            Inventory <em>&amp; catalog.</em>
+          </>
+        )
+      }
+      description="Manage availability, daily rates, and live listings across Roxas."
       action={
         <div className="flex flex-wrap items-center gap-2">
-          <Link
-            className="workspace-secondary"
-            to="/supplier/products/new?plans"
-          >
+          <Link className="daybook-link" to="/supplier/products/new?plans">
             Subscription packages
           </Link>
-          <Link className="workspace-primary" to="/supplier/products/new">
-            <Plus size={16} /> Add listing
+          <Link className="daybook-primary" to="/supplier/products/new">
+            <Plus size={15} aria-hidden="true" /> Add listing
           </Link>
         </div>
       }
     >
-      {!loading && products.length > 0 && (
-        <ListingSearch
-          label="Search inventory"
-          query={query}
-          onChange={setQuery}
-          count={matches.length}
-        />
-      )}
       {error && products.length > 0 && (
-        <div className="mb-5 bg-red-50 border border-red-200 text-red-700 text-sm px-4 py-3 rounded-xl flex items-center gap-2">
-          <AlertTriangle className="w-4 h-4 flex-shrink-0" /> {error}
+        <div
+          role="alert"
+          className="flex items-center gap-2 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"
+        >
+          <AlertTriangle className="h-4 w-4 flex-shrink-0" aria-hidden="true" />
+          <span>{error}</span>
           <button
+            type="button"
+            aria-label="Dismiss error"
             onClick={() => setError("")}
-            className="ml-auto text-red-400 hover:text-red-600 text-lg leading-none"
+            className="ml-auto text-lg leading-none text-red-400 hover:text-red-600"
           >
             ×
           </button>
         </div>
       )}
 
+      {!loading && products.length > 0 && (
+        <>
+          {/* 3-Tile Inventory KPI Strip */}
+          <section
+            aria-label="Inventory summary"
+            className="inv-kpi-strip"
+          >
+            <button
+              type="button"
+              onClick={resetFilters}
+              aria-pressed={!hasFilters}
+              className={`studio-kpi-card studio-kpi-btn ${!hasFilters ? "is-selected" : ""}`}
+            >
+              <div className="studio-kpi-head">
+                <span className="studio-kpi-label">Total listings</span>
+                <span className="studio-kpi-icon bg-slate-100 text-slate-700">
+                  <Package size={15} aria-hidden="true" />
+                </span>
+              </div>
+              <div className="studio-kpi-value">
+                {formatNumber(products.length)}
+              </div>
+            </button>
+
+            <button
+              type="button"
+              onClick={() =>
+                setStatusFilter((prev) =>
+                  prev === "available" ? "all" : "available",
+                )
+              }
+              aria-pressed={statusFilter === "available"}
+              className={`studio-kpi-card studio-kpi-btn ${statusFilter === "available" ? "is-selected" : ""}`}
+            >
+              <div className="studio-kpi-head">
+                <span className="studio-kpi-label">Available</span>
+                <span className="studio-kpi-icon bg-emerald-50 text-emerald-700">
+                  <CheckCircle2 size={15} aria-hidden="true" />
+                </span>
+              </div>
+              <div className="studio-kpi-value">
+                {formatNumber(availableCount)}
+              </div>
+            </button>
+
+            <button
+              type="button"
+              onClick={() =>
+                setStatusFilter((prev) =>
+                  prev === "paused" ? "all" : "paused",
+                )
+              }
+              aria-pressed={statusFilter === "paused"}
+              className={`studio-kpi-card studio-kpi-btn ${statusFilter === "paused" ? "is-selected" : ""}`}
+            >
+              <div className="studio-kpi-head">
+                <span className="studio-kpi-label">Rented / Paused</span>
+                <span className="studio-kpi-icon bg-blue-50 text-blue-700">
+                  <Clock size={15} aria-hidden="true" />
+                </span>
+              </div>
+              <div className="studio-kpi-value">
+                {formatNumber(pausedCount)}
+              </div>
+            </button>
+          </section>
+
+          {/* Unified Studio Toolbar: Filter Pills + Search + Sort */}
+          <div className="admin-toolbar">
+            <div className="admin-toolbar-filters">
+              <fieldset className="min-w-0">
+                <legend className="sr-only">Filter inventory</legend>
+                <div className="daybook-words">
+                  <button
+                    type="button"
+                    aria-pressed={statusFilter === "all" && !categoryFilter}
+                    onClick={() => {
+                      setStatusFilter("all");
+                      setCategoryFilter("");
+                    }}
+                  >
+                    <span className="daybook-chip-label">All</span>
+                    <span className="daybook-chip-count tabular-nums">
+                      {formatNumber(products.length)}
+                    </span>
+                  </button>
+
+                  <button
+                    type="button"
+                    aria-pressed={statusFilter === "available"}
+                    onClick={() =>
+                      setStatusFilter((prev) =>
+                        prev === "available" ? "all" : "available",
+                      )
+                    }
+                  >
+                    <span className="daybook-chip-label">Available</span>
+                    <span className="daybook-chip-count tabular-nums">
+                      {formatNumber(availableCount)}
+                    </span>
+                  </button>
+
+                  <button
+                    type="button"
+                    aria-pressed={statusFilter === "paused"}
+                    onClick={() =>
+                      setStatusFilter((prev) =>
+                        prev === "paused" ? "all" : "paused",
+                      )
+                    }
+                  >
+                    <span className="daybook-chip-label">Rented / Paused</span>
+                    <span className="daybook-chip-count tabular-nums">
+                      {formatNumber(pausedCount)}
+                    </span>
+                  </button>
+
+                  {categoryCounts.map(([cat, count]) => (
+                    <button
+                      key={cat}
+                      type="button"
+                      aria-pressed={categoryFilter === cat}
+                      onClick={() =>
+                        setCategoryFilter((prev) => (prev === cat ? "" : cat))
+                      }
+                    >
+                      <span className="daybook-chip-label">
+                        {cat === "Event" ? "Events" : cat}
+                      </span>
+                      <span className="daybook-chip-count tabular-nums">
+                        {formatNumber(count)}
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              </fieldset>
+            </div>
+
+            <div className="admin-toolbar-search">
+              <div className="daybook-search min-w-0 flex-1">
+                <label htmlFor="inventory-search" className="sr-only">
+                  Search inventory
+                </label>
+                <Search size={17} aria-hidden="true" />
+                <input
+                  id="inventory-search"
+                  type="search"
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  placeholder="Search inventory by title or category"
+                />
+                {query && (
+                  <button
+                    type="button"
+                    aria-label="Clear search"
+                    onClick={() => setQuery("")}
+                  >
+                    <X size={17} />
+                  </button>
+                )}
+              </div>
+
+              <label className="inv-sort-wrap">
+                <span className="sr-only">Sort inventory</span>
+                <select
+                  aria-label="Sort inventory"
+                  value={sort}
+                  onChange={(e) => setSort(e.target.value)}
+                >
+                  <option value="newest">Newest</option>
+                  <option value="low">Price: Low–High</option>
+                  <option value="high">Price: High–Low</option>
+                </select>
+              </label>
+            </div>
+          </div>
+        </>
+      )}
+
       {loading ? (
-        <div className="flex justify-center py-24">
-          <div className="w-8 h-8 border-4 border-[#1e3a8a] border-t-transparent rounded-full animate-spin" />
+        <div
+          role="status"
+          className="flex min-h-60 items-center justify-center rounded-[20px] border border-slate-200/80 bg-white shadow-xs"
+        >
+          <LoadingSpinner />
         </div>
       ) : error && products.length === 0 ? (
-        <div
-          role="alert"
-          className="rounded-2xl border border-red-200 bg-white px-5 py-10 text-center"
-        >
-          <h2 className="font-bold text-gray-900">
-            Couldn’t load your listings
-          </h2>
-          <p className="mt-2 text-sm text-gray-500">{error}</p>
+        <div role="alert" className="daybook-empty">
+          <span className="daybook-empty-icon">
+            <AlertTriangle size={20} aria-hidden="true" />
+          </span>
+          <h2>Couldn’t load your listings</h2>
+          <p>{error}</p>
           <button
             type="button"
             onClick={fetchProducts}
-            className="mt-5 inline-flex min-h-11 items-center justify-center rounded-xl bg-[#1e3a8a] px-5 font-semibold text-white"
+            className="daybook-primary mt-1"
           >
             Try again
           </button>
         </div>
       ) : products.length === 0 ? (
-        <section className="workspace-surface">
-          <WorkspaceEmpty icon={Package} title="No listings yet">
-            Choose Add listing to publish your first rental.
-          </WorkspaceEmpty>
-        </section>
+        <div className="daybook-empty">
+          <span className="daybook-empty-icon">
+            <Package size={22} aria-hidden="true" />
+          </span>
+          <h2>Publish your first Roxas rental</h2>
+          <p>
+            List cameras, camping gear, vehicles, or equipment so nearby renters
+            in Roxas can book directly.
+          </p>
+          <div className="mt-2 flex flex-wrap justify-center gap-2">
+            <Link to="/supplier/products/new" className="studio-gold-btn">
+              <Plus size={15} aria-hidden="true" />
+              Add your first listing
+              <ArrowRight size={15} aria-hidden="true" />
+            </Link>
+            <Link to="/supplier/products/new?plans" className="daybook-link">
+              View subscription plans
+            </Link>
+          </div>
+        </div>
       ) : matches.length === 0 ? (
-        <section className="workspace-surface">
-          <WorkspaceEmpty icon={Package} title="No matching listings">
-            <button
-              className="workspace-secondary mt-2"
-              onClick={() => setQuery("")}
-            >
-              Clear search
-            </button>
-          </WorkspaceEmpty>
-        </section>
+        <div className="daybook-empty">
+          <span className="daybook-empty-icon">
+            <Package size={20} aria-hidden="true" />
+          </span>
+          <h2>No matching listings</h2>
+          <p>Try clearing your search or switching to another filter.</p>
+          <button
+            type="button"
+            className="daybook-link mt-1"
+            onClick={resetFilters}
+          >
+            Reset filters
+          </button>
+        </div>
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+        <div className="inv-grid">
           {matches.map((product) => (
-            <div
+            <InventoryCard
               key={product.id}
-              className="workspace-surface min-w-0 overflow-hidden flex flex-col"
-            >
-              {/* Image */}
-              <div className="relative h-36 bg-gray-100 overflow-hidden">
-                {product.primary_image ? (
-                  <img
-                    src={apiAssetUrl(product.primary_image)}
-                    alt={product.title}
-                    className="w-full h-full object-cover"
-                    onError={(e) => {
-                      e.currentTarget.onerror = null;
-                      e.currentTarget.src = "/placeholder.svg";
-                    }}
-                  />
-                ) : (
-                  <div className="w-full h-full flex items-center justify-center">
-                    <Package className="w-10 h-10 text-gray-300" />
-                  </div>
-                )}
-                {/* Availability badge */}
-                <div className="absolute top-3 left-3">
-                  <span
-                    className={`text-xs font-semibold px-2.5 py-1 rounded-full ${AVAILABILITY_COLORS[product.availability] || "bg-gray-100 text-gray-600"}`}
-                  >
-                    {product.availability}
-                  </span>
-                </div>
-              </div>
-
-              {/* Body */}
-              <div className="p-4 flex flex-col flex-1">
-                <div className="flex items-start justify-between gap-2 mb-1">
-                  <h3 className="font-bold text-gray-900 text-sm leading-snug line-clamp-2 flex-1">
-                    {product.title}
-                  </h3>
-                </div>
-                <div className="flex items-center gap-2 text-xs text-slate-500 mb-2">
-                  <Tag className="w-3 h-3" />
-                  <span>{product.category}</span>
-                </div>
-                <div className="text-lg font-extrabold text-gray-900 mb-1">
-                  ₱{Number(product.price_per_day).toLocaleString()}
-                  <span className="text-xs font-normal text-slate-500">
-                    {" "}
-                    /day
-                  </span>
-                </div>
-                <p className="text-xs text-slate-500 mb-4">
-                  Min {product.min_days} day{product.min_days !== 1 ? "s" : ""}
-                </p>
-
-                {/* Toggle availability */}
-                <button
-                  type="button"
-                  disabled={updatingId === product.id}
-                  aria-pressed={product.availability === "available"}
-                  onClick={() => toggleAvailability(product)}
-                  className="mb-4 flex min-h-11 items-center gap-2 rounded-lg text-xs text-gray-500 transition hover:text-gray-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-700 disabled:opacity-60"
-                >
-                  {product.availability === "available" ? (
-                    <ToggleRight className="w-4 h-4 text-green-500" />
-                  ) : (
-                    <ToggleLeft className="w-4 h-4 text-slate-500" />
-                  )}
-                  {updatingId === product.id
-                    ? "Updating availability…"
-                    : product.availability === "available"
-                      ? "Listed as available"
-                      : "Listed as unavailable"}
-                </button>
-
-                {/* Actions */}
-                <div className="flex gap-2 mt-auto">
-                  <Link
-                    to={`/supplier/products/${product.id}/edit`}
-                    className="flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-lg border border-gray-200 py-2 text-xs font-semibold text-gray-600 transition hover:border-[#1e3a8a] hover:text-[#1e3a8a]"
-                  >
-                    <Edit2 className="w-3.5 h-3.5" /> Edit
-                  </Link>
-                  {confirmId === product.id ? (
-                    <div className="flex-1 flex gap-1">
-                      <button
-                        onClick={() => handleDelete(product.id)}
-                        disabled={deletingId === product.id}
-                        className="min-h-11 flex-1 rounded-lg bg-red-600 py-2 text-xs font-semibold text-white transition hover:bg-red-700 disabled:opacity-60"
-                      >
-                        {deletingId === product.id ? "…" : "Yes, delete"}
-                      </button>
-                      <button
-                        onClick={() => setConfirmId(null)}
-                        className="min-h-11 flex-1 rounded-lg bg-gray-100 py-2 text-xs font-semibold text-gray-600 transition hover:bg-gray-200"
-                      >
-                        Cancel
-                      </button>
-                    </div>
-                  ) : (
-                    <button
-                      onClick={() => setConfirmId(product.id)}
-                      className="flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-lg bg-red-50 py-2 text-xs font-semibold text-red-600 transition hover:bg-red-100"
-                    >
-                      <Trash2 className="w-3.5 h-3.5" /> Delete
-                    </button>
-                  )}
-                </div>
-              </div>
-            </div>
+              product={product}
+              isUpdating={updatingId === product.id}
+              isDeleting={deletingId === product.id}
+              isConfirmingDelete={confirmId === product.id}
+              onToggleAvailability={toggleAvailability}
+              onRequestDelete={setConfirmId}
+              onConfirmDelete={handleDelete}
+              onCancelDelete={() => setConfirmId(null)}
+            />
           ))}
         </div>
       )}
