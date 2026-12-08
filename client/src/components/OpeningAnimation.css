@@ -1,0 +1,379 @@
+.rw-intro-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  background: #faf9f6;
+  color: #101b30;
+  will-change: opacity;
+}
+
+.rw-intro-glow {
+  position: absolute;
+  width: min(440px, 90vw);
+  height: min(440px, 90vw);
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    rgba(255, 197, 47, 0.18) 0%,
+    rgba(255, 197, 47, 0) 68%
+  );
+  pointer-events: none;
+  will-change: transform, opacity;
+}
+
+.rw-intro-skip {
+  position: absolute;
+  top: max(16px, env(safe-area-inset-top));
+  right: max(16px, env(safe-area-inset-right));
+  z-index: 20;
+  appearance: none;
+  border: 1px solid rgba(16, 27, 48, 0.14);
+  background: rgba(255, 255, 255, 0.84);
+  backdrop-filter: blur(8px);
+  color: #475569;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1;
+  padding: 8px 14px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition:
+    background-color 140ms ease,
+    color 140ms ease,
+    border-color 140ms ease;
+}
+
+.rw-intro-skip:hover,
+.rw-intro-skip:focus-visible {
+  background: #ffffff;
+  color: #101b30;
+  border-color: rgba(16, 27, 48, 0.28);
+}
+
+/* Beat 1: Initial Launch Emblem */
+.rw-intro-beat1 {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  will-change: transform, opacity;
+}
+
+.rw-intro-beat1 img {
+  width: 84px;
+  height: 84px;
+  border-radius: 50%;
+  box-shadow: 0 12px 30px -12px rgba(16, 27, 48, 0.36);
+}
+
+/* Beat 2 & 3: Zoom-out Camera Stage */
+.rw-intro-camera {
+  position: relative;
+  width: min(400px, calc(100vw - 32px));
+  height: 306px;
+  pointer-events: none;
+  will-change: transform, opacity;
+}
+
+.rw-intro-grid {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  will-change: opacity;
+}
+
+/* Center Hero Pill */
+.rw-intro-pill-wrap {
+  position: absolute;
+  left: 50%;
+  top: 47.9%;
+  width: min(176px, 56vw);
+  height: 40px;
+  transform: translate(-50%, -50%);
+  will-change: transform, opacity;
+}
+
+.rw-intro-pill {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  border-radius: 999px;
+  border: 1.5px solid rgba(16, 27, 48, 0.22);
+  background: rgba(255, 255, 255, 0.86);
+  overflow: hidden;
+  box-shadow: 0 8px 22px -14px rgba(16, 27, 48, 0.32);
+}
+
+.rw-intro-pill-fill {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    90deg,
+    rgba(255, 197, 47, 0.3),
+    rgba(255, 197, 47, 0.64)
+  );
+  transform-origin: left center;
+  will-change: transform, opacity;
+}
+
+.rw-intro-pill-label {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 14px;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #101b30;
+  letter-spacing: -0.01em;
+  will-change: opacity;
+}
+
+.rw-intro-pill-tag {
+  font-size: 9.5px;
+  font-weight: 700;
+  color: #233f91;
+  background: rgba(35, 63, 145, 0.1);
+  padding: 2px 7px;
+  border-radius: 999px;
+}
+
+/* Pin cursor & ripple */
+.rw-intro-pin {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 8;
+  width: 26px;
+  height: 26px;
+  margin-left: -13px;
+  margin-top: -13px;
+  border-radius: 50%;
+  background: #101b30;
+  border: 3px solid #ffc52f;
+  box-shadow: 0 5px 14px rgba(16, 27, 48, 0.3);
+  will-change: transform, opacity;
+}
+
+.rw-intro-pulse {
+  position: absolute;
+  left: 50%;
+  top: 47.9%;
+  width: 30px;
+  height: 30px;
+  margin-left: -15px;
+  margin-top: -15px;
+  border-radius: 50%;
+  border: 2px solid #ffc52f;
+  pointer-events: none;
+  will-change: transform, opacity;
+}
+
+/* Floating rental nodes along the Roxas route */
+.rw-intro-node {
+  position: absolute;
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px 5px 6px;
+  border-radius: 999px;
+  background: #ffffff;
+  border: 1.5px solid rgba(16, 27, 48, 0.14);
+  box-shadow: 0 8px 22px -12px rgba(16, 27, 48, 0.35);
+  font-size: 11px;
+  font-weight: 700;
+  color: #101b30;
+  white-space: nowrap;
+  transform-origin: center center;
+  will-change: transform, opacity, border-color;
+}
+
+.rw-intro-node.is-hit {
+  border-color: #ffc52f;
+  box-shadow: 0 10px 24px -10px rgba(217, 147, 0, 0.45);
+}
+
+.rw-intro-node-dot {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #f2ede2;
+  display: grid;
+  place-items: center;
+  color: #101b30;
+}
+
+.rw-intro-node.is-hit .rw-intro-node-dot {
+  background: #ffc52f;
+}
+
+.rw-intro-node small {
+  font-size: 10px;
+  font-weight: 600;
+  color: #5a667c;
+  margin-left: 2px;
+}
+
+.rw-intro-node--1 {
+  left: 28.4%;
+  top: 25.5%;
+}
+
+.rw-intro-node--2 {
+  left: 75.3%;
+  top: 40.7%;
+}
+
+.rw-intro-node--3 {
+  left: 50%;
+  top: 73.8%;
+}
+
+/* Mini calendar date strip */
+.rw-intro-dates {
+  position: absolute;
+  left: 50%;
+  bottom: 6px;
+  z-index: 7;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 11px;
+  border-radius: 11px;
+  background: #ffffff;
+  border: 1px solid rgba(16, 27, 48, 0.12);
+  box-shadow: 0 10px 20px -12px rgba(16, 27, 48, 0.3);
+  font-size: 10.5px;
+  font-weight: 700;
+  color: #101b30;
+  white-space: nowrap;
+  will-change: transform, opacity;
+}
+
+.rw-intro-days {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.rw-intro-day {
+  width: 22px;
+  height: 20px;
+  border-radius: 6px;
+  display: grid;
+  place-items: center;
+  font-size: 10px;
+  font-weight: 700;
+  color: #5a667c;
+  background: #f5f3ee;
+  transition:
+    background-color 180ms ease,
+    color 180ms ease;
+}
+
+.rw-intro-day.is-selected {
+  background: #ffc52f;
+  color: #101b30;
+}
+
+.rw-intro-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  color: #059669;
+  font-size: 10px;
+  font-weight: 800;
+  margin-left: 2px;
+  will-change: opacity;
+}
+
+/* Beat 4: Golden Ring + Elevated App Icon Lockup */
+.rw-intro-lockup {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  will-change: transform, opacity;
+}
+
+.rw-intro-ring-stage {
+  position: relative;
+  width: 140px;
+  height: 140px;
+  display: grid;
+  place-items: center;
+}
+
+.rw-intro-ring-svg {
+  position: absolute;
+  inset: 0;
+  width: 140px;
+  height: 140px;
+  transform: rotate(-90deg);
+}
+
+.rw-intro-icon-card {
+  width: 84px;
+  height: 84px;
+  border-radius: 24px;
+  background: #ffffff;
+  border: 1px solid rgba(16, 27, 48, 0.08);
+  box-shadow:
+    0 2px 6px rgba(16, 27, 48, 0.06),
+    0 20px 36px -16px rgba(16, 27, 48, 0.28);
+  display: grid;
+  place-items: center;
+  will-change: transform, opacity;
+}
+
+.rw-intro-icon-card img {
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+}
+
+.rw-intro-title {
+  margin-top: 12px;
+  font-family: "Manrope", "Inter", system-ui, sans-serif;
+  font-size: 21px;
+  font-weight: 800;
+  letter-spacing: -0.035em;
+  color: #101b30;
+  will-change: transform, opacity;
+}
+
+.rw-intro-sub {
+  margin-top: 4px;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #6b768b;
+  will-change: transform, opacity;
+}
+
+@media (max-width: 480px) {
+  .rw-intro-camera {
+    height: 286px;
+  }
+
+  .rw-intro-node {
+    font-size: 10px;
+    padding: 4px 8px 4px 5px;
+  }
+
+  .rw-intro-node-dot {
+    width: 18px;
+    height: 18px;
+  }
+}

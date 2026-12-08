@@ -8,6 +8,7 @@ import {
   useNavigationType,
 } from "react-router-dom";
 import RouteMotion from "./components/RouteMotion";
+import OpeningAnimation from "./components/OpeningAnimation";
 import Navbar from "./components/Navbar";
 import WorkspaceNavigation from "./components/WorkspaceNavigation";
 import { AdminRail } from "./components/AdminNavigation";
@@ -125,6 +126,7 @@ function App() {
     <div
       className={`flex min-h-screen flex-col ${workspaceRole === "admin" ? "admin-shell" : ""} ${showMobileNav ? "pb-[calc(4rem+env(safe-area-inset-bottom))] md:pb-0" : ""}`}
     >
+      <OpeningAnimation pathname={pathname} />
       <a
         href="#main-content"
         className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-[100] focus:rounded-xl focus:bg-white focus:px-4 focus:py-3 focus:text-blue-900"
