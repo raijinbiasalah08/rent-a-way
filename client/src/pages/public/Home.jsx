@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { memo, useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Helmet } from "react-helmet-async";
 import {
@@ -7,184 +7,208 @@ import {
   MapPin,
   Heart,
   LayoutGrid,
-  MessageSquare,
-  CalendarDays,
   Star,
+  SlidersHorizontal,
+  Compass,
+  Sparkles,
 } from "lucide-react";
 import { getProducts } from "../../api/products";
 import { useFavorites } from "../../context/FavoritesContext";
 import { useCustomerLocation } from "../../context/CustomerLocationContext";
+import { BARANGAY_NAMES } from "../../utils/roxasLocation";
 import { apiAssetUrl } from "../../config";
 import "./Home.css";
 
 const CATEGORIES = [
   {
     id: "Cameras",
+    label: "Cameras",
     name: "Cameras & Drones",
     icon: "/category-icons/camera.png",
   },
   {
     id: "Camping",
+    label: "Camping",
     name: "Camping Equipment",
     icon: "/category-icons/mountain.png",
   },
   {
     id: "Sports",
+    label: "Sports",
     name: "Sports Equipment",
     icon: "/category-icons/bicycle.png",
   },
   {
     id: "Event",
+    label: "Events",
     name: "Event Equipment",
     icon: "/category-icons/calendar.png",
   },
   {
     id: "Household",
+    label: "Household",
     name: "Household Equipment",
     icon: "/category-icons/wrench.png",
   },
   {
     id: "School",
+    label: "School",
     name: "School Project Equipment",
     icon: "/category-icons/book.png",
   },
   {
     id: "Vehicles",
+    label: "Vehicles",
     name: "Vehicles",
     icon: "/category-icons/car.png",
   },
   {
     id: "Apartments",
+    label: "Apartments",
     name: "Apartments",
     icon: "/category-icons/apartment.png",
   },
 ];
-const MARKETPLACE_FEATURES = [
-  { icon: Search, label: "COMPARE LOCAL LISTINGS" },
-  { icon: MessageSquare, label: "MESSAGE SUPPLIERS" },
-  { icon: CalendarDays, label: "CHOOSE YOUR DATES" },
-  { icon: MapPin, label: "RENTALS AROUND ROXAS" },
+
+const FEATURED_BARANGAYS = [
+  "Paclasan",
+  "Bagumbayan",
+  "San Isidro",
+  "Dangay",
+  "San Aquilino",
+  "Odiong",
 ];
 
 const AVAILABILITY = {
   available: ["Available", "is-available"],
-  limited: ["Limited stock", "is-limited"],
-  rented: ["Rented out", ""],
-  maintenance: ["Maintenance", ""],
+  limited: ["Limited", "is-limited"],
+  rented: ["Rented out", "is-unavailable"],
+  maintenance: ["Maintenance", "is-unavailable"],
 };
 
-function ListingCard({ product }) {
+const ListingCard = memo(function ListingCard({ product }) {
   const { favoriteIds, toggleFavorite } = useFavorites();
   const { getItemDistance } = useCustomerLocation();
   const saved = favoriteIds?.has(product.id);
   const distance = getItemDistance(product.latitude, product.longitude);
-  const details = product.specs || product.description;
   const minDays = product.min_days || 1;
+  const maxDays = product.max_days || 30;
   const rating = Number(product.avg_rating);
   const supplier = product.supplier_name || "Local supplier";
   const [status, tone] = AVAILABILITY[product.availability] || [
     "Unavailable",
-    "",
+    "is-unavailable",
   ];
+  const placeLabel = product.barangay
+    ? `${product.barangay}, Roxas`
+    : product.location || "Roxas, Oriental Mindoro";
+
   return (
-    <article className="listing-card motion-card">
-      <div className="listing-photo">
+    <article className="discovery-card motion-card">
+      <div className="discovery-photo">
         <img
           src={
             product.primary_image
               ? apiAssetUrl(product.primary_image)
               : "/placeholder.svg"
           }
-          alt=""
+          alt={product.title}
           loading="lazy"
           onError={(e) => {
             e.currentTarget.onerror = null;
             e.currentTarget.src = "/placeholder.svg";
           }}
         />
-        <span className={`listing-status ${tone}`}>{status}</span>
+        <span className={`discovery-status ${tone}`}>
+          <span className="discovery-status-dot" aria-hidden="true" />
+          {status}
+        </span>
+        {distance && <span className="discovery-distance">{distance}</span>}
       </div>
+
       <button
         type="button"
-        className="rental-save listing-save"
+        className="rental-save discovery-save"
         aria-label={`${saved ? "Unsave" : "Save"} ${product.title}`}
         aria-pressed={Boolean(saved)}
         onClick={() => toggleFavorite(product.id)}
       >
-        <Heart size={19} fill={saved ? "currentColor" : "none"} />
+        <Heart size={18} fill={saved ? "currentColor" : "none"} />
       </button>
-      <div className="listing-body">
-        <p className="listing-category">{product.category}</p>
-        <h3>
-          <Link to={`/product/${product.id}`}>{product.title}</Link>
-        </h3>
-        <p className="listing-place">
-          <MapPin size={14} aria-hidden="true" />
-          <span>
-            {product.barangay ? (
-              <>
-                {product.barangay}
-                <span className="listing-town">, Roxas</span>
-              </>
-            ) : (
-              product.location || "Roxas, Oriental Mindoro"
-            )}
-          </span>
-          {distance && <span className="listing-distance">{distance}</span>}
-        </p>
-        {details && <p className="listing-details">{details}</p>}
-        <ul className="listing-facts" aria-label="Rental details">
-          <li>
-            <CalendarDays size={14} aria-hidden="true" />
-            {minDays}–{product.max_days || 30} days
-          </li>
-          <li>
-            <Star size={14} aria-hidden="true" />
-            {rating > 0 ? rating.toFixed(1) : "No reviews"}
-          </li>
-        </ul>
-        <div className="listing-footer">
-          <p className="listing-price">
-            <strong>
-              ₱{Number(product.price_per_day || 0).toLocaleString("en-PH")}
-            </strong>{" "}
-            per day
-          </p>
-          <span className="listing-view" aria-hidden="true">
-            View <ArrowRight size={15} />
+
+      <div className="discovery-body">
+        <div className="discovery-meta-top">
+          <span className="discovery-category">{product.category}</span>
+          <span
+            className="discovery-rating"
+            aria-label={
+              rating > 0 ? `Rated ${rating.toFixed(1)} out of 5` : "New listing"
+            }
+          >
+            <Star
+              size={13}
+              aria-hidden="true"
+              fill={rating > 0 ? "currentColor" : "none"}
+            />
+            {rating > 0 ? rating.toFixed(1) : "New"}
           </span>
         </div>
-        <p className="listing-supplier">
-          {product.supplier_avatar ? (
-            <img
-              src={apiAssetUrl(product.supplier_avatar)}
-              alt=""
-              loading="lazy"
-              onError={(e) => {
-                e.currentTarget.hidden = true;
-              }}
-            />
-          ) : (
-            <span className="listing-initial" aria-hidden="true">
-              {supplier.slice(0, 1).toUpperCase()}
-            </span>
-          )}
-          <span>
-            Listed by <strong>{supplier}</strong>
+
+        <h3 className="discovery-title">
+          <Link to={`/product/${product.id}`}>{product.title}</Link>
+        </h3>
+
+        <p className="discovery-sub">
+          <span className="discovery-place">
+            <MapPin size={13} aria-hidden="true" />
+            <span>{placeLabel}</span>
+          </span>
+          <span className="discovery-sep" aria-hidden="true">
+            ·
+          </span>
+          <span className="discovery-days">
+            {minDays}–{maxDays}d
           </span>
         </p>
+
+        <div className="discovery-footer">
+          <p className="discovery-price">
+            <strong>
+              ₱{Number(product.price_per_day || 0).toLocaleString("en-PH")}
+            </strong>
+            <span>/day</span>
+          </p>
+          <span className="discovery-supplier" title={`Listed by ${supplier}`}>
+            {product.supplier_avatar ? (
+              <img
+                src={apiAssetUrl(product.supplier_avatar)}
+                alt=""
+                loading="lazy"
+                onError={(e) => {
+                  e.currentTarget.hidden = true;
+                }}
+              />
+            ) : (
+              <span className="discovery-initial" aria-hidden="true">
+                {supplier.slice(0, 1).toUpperCase()}
+              </span>
+            )}
+            <span className="discovery-supplier-name">{supplier}</span>
+          </span>
+        </div>
       </div>
     </article>
   );
-}
+});
 
 export default function Home() {
   const navigate = useNavigate();
   const [search, setSearch] = useState("");
-  const [searchCategory, setSearchCategory] = useState("");
   const [category, setCategory] = useState("");
+  const [barangay, setBarangay] = useState("");
   const [sort, setSort] = useState("newest");
   const [products, setProducts] = useState([]);
+  const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
   const [retry, setRetry] = useState(0);
@@ -193,9 +217,17 @@ export default function Home() {
     let current = true;
     setLoading(true);
     setError(false);
-    getProducts({ limit: 12, ...(category ? { category } : {}) })
+    getProducts({
+      limit: 12,
+      ...(category ? { category } : {}),
+      ...(barangay ? { barangay } : {}),
+    })
       .then((response) => {
-        if (current) setProducts(response.data?.data?.products || []);
+        if (!current) return;
+        const payload = response.data?.data || {};
+        const items = payload.products || [];
+        setProducts(items);
+        setTotal(Number(payload.total ?? items.length));
       })
       .catch(() => {
         if (current) setError(true);
@@ -206,37 +238,45 @@ export default function Home() {
     return () => {
       current = false;
     };
-  }, [category, retry]);
+  }, [category, barangay, retry]);
 
-  const params = new URLSearchParams();
-  if (category) params.set("category", category);
-  const mapUrl = `/map${params.size ? "?" + params : ""}`;
-  const browseUrl = `/browse${params.size ? "?" + params : ""}`;
-  const sorted = [...products].sort((a, b) =>
-    sort === "low"
-      ? Number(a.price_per_day) - Number(b.price_per_day)
-      : sort === "high"
-        ? Number(b.price_per_day) - Number(a.price_per_day)
-        : new Date(b.created_at) - new Date(a.created_at),
-  );
+  const sorted = useMemo(() => {
+    return [...products].sort((a, b) =>
+      sort === "low"
+        ? Number(a.price_per_day) - Number(b.price_per_day)
+        : sort === "high"
+          ? Number(b.price_per_day) - Number(a.price_per_day)
+          : new Date(b.created_at) - new Date(a.created_at),
+    );
+  }, [products, sort]);
+
+  const filterParams = new URLSearchParams();
+  if (category) filterParams.set("category", category);
+  if (barangay) filterParams.set("barangay", barangay);
+  const querySuffix = filterParams.size ? `?${filterParams}` : "";
+  const mapUrl = `/map${querySuffix}`;
+  const browseUrl = `/browse${querySuffix}`;
+
+  const extraBarangaySelected =
+    barangay && !FEATURED_BARANGAYS.includes(barangay);
+  const hasActiveFilters = Boolean(category || barangay);
+
   function submitSearch(event) {
     event.preventDefault();
     const query = new URLSearchParams();
     if (search.trim()) query.set("q", search.trim());
-    if (searchCategory) query.set("category", searchCategory);
-    navigate(`/browse${query.size ? "?" + query : ""}`);
+    if (category) query.set("category", category);
+    if (barangay) query.set("barangay", barangay);
+    navigate(`/browse${query.size ? `?${query}` : ""}`);
   }
-  function selectCategory(value) {
-    setCategory(value);
-    document.getElementById("explore-rentals")?.scrollIntoView({
-      behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches
-        ? "instant"
-        : "smooth",
-      block: "start",
-    });
+
+  function clearFilters() {
+    setCategory("");
+    setBarangay("");
   }
+
   return (
-    <div className="market-home">
+    <div className="market-home discovery-home">
       <Helmet>
         <title>Rent-A-Way — Rentals in Roxas</title>
         <meta
@@ -244,224 +284,317 @@ export default function Home() {
           content="Explore equipment, vehicles and apartments from local suppliers in Roxas, Oriental Mindoro."
         />
       </Helmet>
-      <section className="market-hero">
-        <div className="market-container market-hero-grid">
-          <div>
-            <h1>
-              Find your next rental
-              <br />
-              in <span>Roxas.</span>
-            </h1>
-            <p>Equipment, vehicles and apartments from local suppliers.</p>
-            <form
-              onSubmit={submitSearch}
-              className="market-search"
-              aria-label="Search rentals"
-            >
-              <label>
-                <Search size={20} aria-hidden="true" />
-                <span className="sr-only">Search rentals</span>
-                <input
-                  type="search"
-                  placeholder="What are you looking for?"
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
-                  maxLength={200}
-                />
-              </label>
-              <select
-                aria-label="Rental category"
-                value={searchCategory}
-                onChange={(e) => setSearchCategory(e.target.value)}
-              >
-                <option value="">All categories</option>
-                {CATEGORIES.map((item) => (
-                  <option key={item.id} value={item.id}>
-                    {item.name}
-                  </option>
-                ))}
-              </select>
-              <button type="submit">
-                Find rentals <ArrowRight size={16} />
-              </button>
-            </form>
-          </div>
-          <div className="market-hero-photos" aria-hidden="true">
-            <img
-              className="market-stay-photo"
-              src="https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?w=700&q=85&fit=crop"
-              alt=""
-            />
-            <img
-              className="market-camera-photo"
-              src="https://images.unsplash.com/photo-1516035069371-29a1b244cc32?w=400&q=85&fit=crop"
-              alt=""
-            />
-          </div>
-        </div>
-      </section>
-      <div
-        className="market-feature-ticker"
-        role="region"
-        aria-label="Rent-A-Way marketplace features"
-      >
-        <p className="sr-only">
-          Compare local listings. Message suppliers. Choose your dates. Rentals
-          around Roxas.
-        </p>
-        <div className="animate-marquee" aria-hidden="true">
-          {[0, 1].map((copy) => (
-            <div key={copy} className="marquee-group">
-              {MARKETPLACE_FEATURES.map(({ icon: Icon, label }) => (
-                <span key={label}>
-                  <Icon size={16} aria-hidden="true" />
-                  {label}
-                  <span className="market-feature-dot">●</span>
-                </span>
-              ))}
+
+      {/* Top Discovery Dock */}
+      <section className="discovery-dock" aria-label="Discover rentals in Roxas">
+        <div className="discovery-container">
+          <div className="discovery-dock-top">
+            <div className="discovery-heading">
+              <h1>Rent locally in Roxas</h1>
+              <p>
+                Equipment, vehicles &amp; apartments from trusted neighbors across
+                Oriental Mindoro.
+              </p>
             </div>
-          ))}
-        </div>
-      </div>
-      <div className="market-container">
-        <nav className="market-categories" aria-label="Rental categories">
-          {CATEGORIES.map((item) => (
-            <button
-              key={item.id}
-              onClick={() => selectCategory(item.id)}
-              aria-pressed={category === item.id}
+
+            <div className="discovery-dock-actions">
+              <form
+                onSubmit={submitSearch}
+                className="discovery-search-pill"
+                aria-label="Search rentals"
+              >
+                <label>
+                  <Search size={17} aria-hidden="true" />
+                  <span className="sr-only">Search rentals</span>
+                  <input
+                    type="search"
+                    placeholder="Search cameras, tents, scooters, rooms..."
+                    value={search}
+                    onChange={(e) => setSearch(e.target.value)}
+                    maxLength={200}
+                  />
+                </label>
+                <button type="submit" aria-label="Search rentals">
+                  <ArrowRight size={17} />
+                </button>
+              </form>
+
+              <Link to={browseUrl} className="discovery-browse-cta">
+                <Compass size={16} aria-hidden="true" />
+                <span>Browse rentals</span>
+                <ArrowRight size={15} aria-hidden="true" />
+              </Link>
+            </div>
+          </div>
+
+          {/* Unified Sticky-Style Icon Tab Bar + Map Switch */}
+          <div className="discovery-tabs-bar">
+            <nav
+              className="discovery-icon-tabs"
+              aria-label="Filter rentals by category"
             >
-              <img src={item.icon} alt="" width="72" height="72" />
-              <span>{item.id === "Event" ? "Events" : item.id}</span>
-            </button>
-          ))}
-        </nav>
-        <section id="explore-rentals" className="market-explore">
-          <div className="market-section-heading">
-            <h2>Explore rentals</h2>
-            <div className="market-tools">
-              <label>
+              <button
+                type="button"
+                className="discovery-itab"
+                aria-pressed={category === ""}
+                onClick={() => setCategory("")}
+              >
+                <span className="discovery-itab-glyph" aria-hidden="true">
+                  <LayoutGrid size={21} />
+                </span>
+                <span>All rentals</span>
+              </button>
+              {CATEGORIES.map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  className="discovery-itab"
+                  aria-pressed={category === item.id}
+                  onClick={() =>
+                    setCategory((prev) => (prev === item.id ? "" : item.id))
+                  }
+                >
+                  <img
+                    src={item.icon}
+                    alt=""
+                    width="24"
+                    height="24"
+                    loading="eager"
+                  />
+                  <span>{item.label}</span>
+                </button>
+              ))}
+            </nav>
+
+            <div className="discovery-bar-tools">
+              <label className="discovery-sort-wrap">
+                <SlidersHorizontal size={14} aria-hidden="true" />
                 <span className="sr-only">Sort displayed rentals</span>
                 <select
                   aria-label="Sort displayed rentals"
                   value={sort}
                   onChange={(e) => setSort(e.target.value)}
                 >
-                  <option value="newest">Newest first</option>
-                  <option value="low">Price: low to high</option>
-                  <option value="high">Price: high to low</option>
+                  <option value="newest">Newest</option>
+                  <option value="low">Price: Low–High</option>
+                  <option value="high">Price: High–Low</option>
                 </select>
               </label>
-              <div className="market-view">
-                <span aria-current="page">
-                  <LayoutGrid size={16} />
-                  Grid
-                </span>
-                <Link to={mapUrl}>
-                  <MapPin size={16} />
-                  Map
-                </Link>
-              </div>
+
+              <Link
+                to={mapUrl}
+                className="discovery-map-btn"
+                aria-label="Show rentals on Roxas map"
+              >
+                <MapPin size={15} aria-hidden="true" />
+                <span>Show map</span>
+              </Link>
             </div>
           </div>
-          <div
-            className="market-filter-chips"
-            aria-label="Filter rentals by category"
-          >
-            {[{ id: "", name: "All rentals" }, ...CATEGORIES].map((item) => (
-              <button
-                key={item.id}
-                aria-pressed={category === item.id}
-                onClick={() => setCategory(item.id)}
-              >
-                {item.id === "Event" ? "Events" : item.id || item.name}
-              </button>
-            ))}
+        </div>
+      </section>
+
+      <div className="discovery-container discovery-main">
+        {/* Nearby in Roxas Barangay Quick-Filter Strip */}
+        <section
+          className="discovery-barangay-banner"
+          aria-label="Filter by Roxas barangay"
+        >
+          <div className="discovery-barangay-copy">
+            <span className="discovery-barangay-pin" aria-hidden="true">
+              <MapPin size={16} />
+            </span>
+            <div>
+              <h2>Nearby in Roxas, Oriental Mindoro</h2>
+              <p>
+                {loading
+                  ? "Checking available rentals around you..."
+                  : `${total} ${total === 1 ? "listing" : "listings"}${
+                      barangay ? ` in ${barangay}` : " across Roxas"
+                    }${category ? ` · ${category === "Event" ? "Events" : category}` : ""}`}
+              </p>
+            </div>
           </div>
+
+          <div className="discovery-barangay-controls">
+            <div className="discovery-barangay-chips">
+              <button
+                type="button"
+                className="discovery-brgy-chip"
+                aria-pressed={barangay === ""}
+                onClick={() => setBarangay("")}
+              >
+                All Roxas
+              </button>
+              {FEATURED_BARANGAYS.map((name) => (
+                <button
+                  key={name}
+                  type="button"
+                  className="discovery-brgy-chip"
+                  aria-pressed={barangay === name}
+                  onClick={() =>
+                    setBarangay((prev) => (prev === name ? "" : name))
+                  }
+                >
+                  {name}
+                </button>
+              ))}
+              {extraBarangaySelected && (
+                <button
+                  type="button"
+                  className="discovery-brgy-chip"
+                  aria-pressed="true"
+                  onClick={() => setBarangay("")}
+                >
+                  {barangay} ×
+                </button>
+              )}
+            </div>
+
+            <label className="discovery-brgy-select">
+              <span className="sr-only">Choose any Roxas barangay</span>
+              <select
+                aria-label="Choose any Roxas barangay"
+                value={barangay}
+                onChange={(e) => setBarangay(e.target.value)}
+              >
+                <option value="">All 20 barangays</option>
+                {BARANGAY_NAMES.map((name) => (
+                  <option key={name} value={name}>
+                    {name}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
+        </section>
+
+        {/* Immediate Above-the-Fold Listings Grid */}
+        <section id="explore-rentals" className="discovery-explore">
           {loading ? (
             <div
-              className="market-listings"
+              className="discovery-grid"
               role="status"
               aria-label="Loading rentals"
               aria-busy="true"
               aria-live="polite"
             >
-              {[0, 1, 2].map((n) => (
+              {[0, 1, 2, 3, 4, 5].map((n) => (
                 <div
                   key={n}
-                  className="market-skeleton"
+                  className="discovery-skeleton"
                   aria-hidden="true"
                 >
-                  <div className="market-skeleton-photo" />
-                  <div className="market-skeleton-body">
-                    <span className="market-skeleton-line title" />
-                    <span className="market-skeleton-line location" />
-                    <span className="market-skeleton-line price" />
+                  <div className="market-skeleton-photo discovery-skeleton-photo" />
+                  <div className="discovery-skeleton-body">
+                    <span className="market-skeleton-line discovery-skeleton-kicker" />
+                    <span className="market-skeleton-line discovery-skeleton-title" />
+                    <span className="market-skeleton-line discovery-skeleton-meta" />
+                    <span className="market-skeleton-line discovery-skeleton-price" />
                   </div>
                 </div>
               ))}
             </div>
           ) : error ? (
-            <div className="market-empty" role="alert">
+            <div className="discovery-empty" role="alert">
               <h3>We couldn’t load the rentals.</h3>
-              <p>Please try again in a moment.</p>
-              <button onClick={() => setRetry((n) => n + 1)}>Try again</button>
+              <p>Please check your connection and try again in a moment.</p>
+              <button
+                type="button"
+                className="discovery-empty-btn"
+                onClick={() => setRetry((n) => n + 1)}
+              >
+                Try again
+              </button>
             </div>
           ) : sorted.length ? (
-            <div className="market-listings">
-              {sorted.map((product) => (
-                <ListingCard key={product.id} product={product} />
-              ))}
-            </div>
+            <>
+              <div className="discovery-grid">
+                {sorted.map((product) => (
+                  <ListingCard key={product.id} product={product} />
+                ))}
+              </div>
+
+              <div className="discovery-browse-row">
+                <Link className="market-browse-all discovery-browse-more" to={browseUrl}>
+                  Browse all rentals <ArrowRight size={17} />
+                </Link>
+                <Link className="discovery-map-secondary" to={mapUrl}>
+                  <MapPin size={16} /> Explore on Roxas Map
+                </Link>
+              </div>
+            </>
           ) : (
-            <div className="market-empty">
+            <div className="discovery-empty">
               <h3>
-                {category
-                  ? `No ${category.toLowerCase()} listings yet`
+                {hasActiveFilters
+                  ? "No matching rentals in this area yet"
                   : "New rentals will appear here"}
               </h3>
               <p>
-                {category
-                  ? "Explore another category or check back soon."
-                  : "Local suppliers can add their first listing."}
+                {hasActiveFilters
+                  ? "Try another Roxas barangay or explore all available categories."
+                  : "Local suppliers across Roxas can add their first listing."}
               </p>
-              {category ? (
-                <button onClick={() => setCategory("")}>
-                  View all categories
-                </button>
-              ) : (
-                <Link to="/for-suppliers">
-                  List a rental <ArrowRight size={16} />
-                </Link>
-              )}
+              <div className="discovery-empty-actions">
+                {hasActiveFilters ? (
+                  <>
+                    <button
+                      type="button"
+                      className="discovery-empty-btn"
+                      onClick={clearFilters}
+                    >
+                      Clear filters
+                    </button>
+                    <Link to="/browse" className="discovery-empty-link">
+                      Browse all rentals <ArrowRight size={15} />
+                    </Link>
+                  </>
+                ) : (
+                  <Link to="/for-suppliers" className="discovery-empty-btn">
+                    List a rental <ArrowRight size={16} />
+                  </Link>
+                )}
+              </div>
             </div>
           )}
-          <Link className="market-browse-all" to={browseUrl}>
-            Browse all rentals <ArrowRight size={17} />
-          </Link>
         </section>
-        <section id="how-it-works" className="market-how">
-          <div>
-            <h2>From finding it to renting it.</h2>
-            <p>A few simple steps to arrange your rental.</p>
-            <Link to="/how-it-works">
-              How it works <ArrowRight size={16} />
+
+        {/* Dual-Role Split CTA */}
+        <section
+          id="how-it-works"
+          className="discovery-role-split"
+          aria-label="Get started with Rent-A-Way"
+        >
+          <div className="discovery-role-card">
+            <div className="discovery-role-copy">
+              <span className="discovery-role-eyebrow">For renters</span>
+              <h2>New to Rent-A-Way?</h2>
+              <p>
+                Compare local listings, message suppliers directly, and arrange
+                pickup in 3 simple steps.
+              </p>
+            </div>
+            <Link to="/how-it-works" className="discovery-role-btn">
+              How it works <ArrowRight size={15} />
             </Link>
           </div>
-          <ol>
-            <li>
-              <strong>Find your rental</strong>
-              <p>Compare listings and choose your dates.</p>
-            </li>
-            <li>
-              <strong>Send a request</strong>
-              <p>Confirm availability and arrange pickup with the supplier.</p>
-            </li>
-            <li>
-              <strong>Enjoy and return</strong>
-              <p>Follow the agreed rental terms and return on time.</p>
-            </li>
-          </ol>
+
+          <div className="discovery-role-card is-dark">
+            <div className="discovery-role-copy">
+              <span className="discovery-role-eyebrow">
+                <Sparkles size={13} aria-hidden="true" /> For local suppliers
+              </span>
+              <h2>Got gear sitting idle in Roxas?</h2>
+              <p>
+                Turn cameras, tents, tools, vehicles, or rooms into daily income
+                with zero upfront fees.
+              </p>
+            </div>
+            <Link to="/for-suppliers" className="discovery-role-btn is-gold">
+              List an item <ArrowRight size={15} />
+            </Link>
+          </div>
         </section>
       </div>
     </div>
