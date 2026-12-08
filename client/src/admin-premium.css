@@ -1022,3 +1022,22 @@
     transform: scaleX(0);
   }
 }
+
+/* Mobile bottom navigation inside the admin workspace */
+.admin-shell .ledger-mobile-nav {
+  background: rgba(255, 255, 255, 0.95);
+  border-color: var(--studio-border-strong);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+.admin-shell .ledger-mobile-more {
+  background: #ffffff;
+  border-color: var(--studio-border-strong);
+}
+
+.admin-shell .ledger-mobile-nav :is([aria-current="page"], button[aria-expanded="true"]) {
+  border-radius: 0;
+  background: transparent;
+  color: #1e3a8a;
+}

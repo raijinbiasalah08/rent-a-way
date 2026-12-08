@@ -116,11 +116,7 @@ function App() {
       (workspace === "renter" && user.role === "customer"))
       ? user.role
       : null;
-  // The admin workspace has its own section menu in the header on phones.
-  const showMobileNav =
-    !loading &&
-    workspaceRole !== "admin" &&
-    shouldShowMobileBottomNav(pathname);
+  const showMobileNav = !loading && shouldShowMobileBottomNav(pathname);
 
   return (
     <div
