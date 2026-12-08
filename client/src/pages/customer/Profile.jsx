@@ -1,149 +1,180 @@
+import { useRef, useState } from "react";
+import { Camera, Lock, ShieldCheck } from "lucide-react";
+import toast from "react-hot-toast";
+import { updatePassword, updateProfile, uploadAvatar } from "../../api/auth";
+import LocationPicker from "../../components/LocationPicker";
 import WorkspacePage from "../../components/WorkspacePage";
 import { apiAssetUrl } from "../../config";
-import { clearToken } from "../../utils/session";
-import { useState, useRef, useEffect } from "react";
 import { useAuth } from "../../context/AuthContext";
-import { updateProfile, uploadAvatar, updatePassword } from "../../api/auth";
 import { useCustomerLocation } from "../../context/CustomerLocationContext";
-import LocationPicker from "../../components/LocationPicker";
-import {
-  User,
-  Mail,
-  Phone,
-  MapPin,
-  Camera,
-  Save,
-  Shield,
-  KeyRound,
-  Lock,
-  Check,
-  Key,
-} from "lucide-react";
-import toast from "react-hot-toast";
-import { API_ORIGIN } from "../../config";
+import { clearToken } from "../../utils/session";
 
-const BASE_URL = API_ORIGIN;
+function profileOf(user) {
+  return {
+    name: user.name || "",
+    phone: user.phone || "",
+    address: user.address || "",
+    barangay: user.barangay || "",
+    latitude: user.latitude ?? null,
+    longitude: user.longitude ?? null,
+  };
+}
+
+function Row({
+  label,
+  value,
+  editing,
+  onEdit,
+  actionLabel = "Change",
+  children,
+}) {
+  return (
+    <section className="daybook-row">
+      <h2>{label}</h2>
+      {editing ? (
+        children
+      ) : (
+        <>
+          <p>{value}</p>
+          {onEdit && (
+            <button type="button" className="daybook-link" onClick={onEdit}>
+              {actionLabel}
+              <span className="sr-only"> {label.toLowerCase()}</span>
+            </button>
+          )}
+        </>
+      )}
+    </section>
+  );
+}
+
+function Editor({
+  onSubmit,
+  onCancel,
+  saving,
+  submitLabel = "Save",
+  children,
+}) {
+  return (
+    <form className="daybook-editor" onSubmit={onSubmit}>
+      {children}
+      <div className="flex flex-wrap gap-2">
+        <button
+          type="submit"
+          className="daybook-primary"
+          disabled={saving}
+          aria-busy={saving}
+        >
+          {saving ? "Saving…" : submitLabel}
+        </button>
+        <button
+          type="button"
+          className="daybook-link"
+          disabled={saving}
+          onClick={onCancel}
+        >
+          Cancel
+        </button>
+      </div>
+    </form>
+  );
+}
+
+const NO_PASSWORDS = { current: "", next: "", confirm: "" };
 
 export default function Profile() {
   const { user, updateUser } = useAuth();
   const { setCustomerCoords } = useCustomerLocation();
-  const fileInputRef = useRef(null);
+  const fileRef = useRef(null);
+  const [editing, setEditing] = useState(null);
+  const [draft, setDraft] = useState(() => profileOf(user || {}));
+  const [passwords, setPasswords] = useState(NO_PASSWORDS);
+  const [saving, setSaving] = useState(false);
 
-  const [formData, setFormData] = useState({
-    name: "",
-    phone: "",
-    address: "",
-    barangay: "",
-    latitude: null,
-    longitude: null,
-  });
-  const [loading, setLoading] = useState(false);
-  const [avatarLoading, setAvatarLoading] = useState(false);
+  if (!user) return null;
 
-  const [passwords, setPasswords] = useState({
-    currentPassword: "",
-    newPassword: "",
-    confirmPassword: "",
-  });
-  const [passwordLoading, setPasswordLoading] = useState(false);
+  const isSupplier = user.role === "supplier";
+  const roleLabel = isSupplier ? "Supplier" : "Renter";
+  const eyebrowLabel = isSupplier ? "Supplier Account" : "Renter Account";
 
-  useEffect(() => {
-    if (user) {
-      setFormData({
-        name: user.name || "",
-        phone: user.phone || "",
-        address: user.address || "",
-        barangay: user.barangay || "",
-        latitude: user.latitude || null,
-        longitude: user.longitude || null,
-      });
-    }
-  }, [user]);
-
-  const handleChange = (e) => {
-    setFormData((prev) => ({ ...prev, [e.target.name]: e.target.value }));
+  const edit = (key) => {
+    setDraft(profileOf(user));
+    setPasswords(NO_PASSWORDS);
+    setEditing(key);
   };
+  const cancel = () => edit(null);
 
-  const handleAvatarClick = () => {
-    fileInputRef.current?.click();
-  };
-
-  const handleAvatarChange = async (e) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-
-    if (file.size > 5 * 1024 * 1024) {
-      return toast.error("Image must be less than 5MB");
-    }
-
-    setAvatarLoading(true);
+  async function saveProfile(event) {
+    event.preventDefault();
+    if (saving) return;
+    setSaving(true);
     try {
-      const data = new FormData();
-      data.append("avatar", file);
-
-      const res = await uploadAvatar(data);
+      const res = await updateProfile(draft);
       updateUser(res.data.data);
-      toast.success("Avatar updated successfully");
+      if (editing === "location" && draft.latitude && draft.longitude)
+        setCustomerCoords([Number(draft.latitude), Number(draft.longitude)]);
+      setEditing(null);
+      toast.success("Saved");
     } catch (error) {
-      toast.error(error.response?.data?.message || "Failed to upload avatar");
+      toast.error(
+        error.response?.data?.message || "Couldn’t save. Please try again.",
+      );
     } finally {
-      setAvatarLoading(false);
-      if (fileInputRef.current) fileInputRef.current.value = "";
+      setSaving(false);
     }
-  };
+  }
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    setLoading(true);
-    try {
-      const res = await updateProfile(formData);
-      updateUser(res.data.data);
-      if (formData.latitude && formData.longitude) {
-        setCustomerCoords([
-          Number(formData.latitude),
-          Number(formData.longitude),
-        ]);
-      }
-      toast.success("Profile and location updated successfully");
-    } catch (error) {
-      toast.error(error.response?.data?.message || "Failed to update profile");
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handlePasswordSubmit = async (e) => {
-    e.preventDefault();
-    if (passwords.newPassword.length < 12) {
-      return toast.error("New password must be at least 12 characters");
-    }
-    if (passwords.newPassword !== passwords.confirmPassword) {
-      return toast.error("Passwords do not match");
-    }
-
-    setPasswordLoading(true);
+  async function savePassword(event) {
+    event.preventDefault();
+    if (saving) return;
+    if (passwords.next.length < 12)
+      return toast.error("New password must be at least 12 characters.");
+    if (passwords.next !== passwords.confirm)
+      return toast.error("The new passwords don’t match.");
+    setSaving(true);
     try {
       await updatePassword({
-        currentPassword: passwords.currentPassword,
-        newPassword: passwords.newPassword,
+        currentPassword: passwords.current,
+        newPassword: passwords.next,
       });
       toast.success("Password changed. Please sign in again.");
       clearToken();
       window.location.assign("/login");
-      setPasswords({
-        currentPassword: "",
-        newPassword: "",
-        confirmPassword: "",
-      });
     } catch (error) {
-      toast.error(error.response?.data?.message || "Failed to change password");
-    } finally {
-      setPasswordLoading(false);
+      toast.error(
+        error.response?.data?.message || "Couldn’t change your password.",
+      );
+      setSaving(false);
     }
-  };
+  }
 
-  if (!user) return null;
+  async function savePhoto(event) {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+    if (file.size > 5 * 1024 * 1024)
+      return toast.error("Choose an image under 5 MB.");
+    setSaving(true);
+    try {
+      const data = new FormData();
+      data.append("avatar", file);
+      updateUser((await uploadAvatar(data)).data.data);
+      toast.success("Photo updated");
+    } catch (error) {
+      toast.error(
+        error.response?.data?.message || "Couldn’t upload your photo.",
+      );
+    } finally {
+      setSaving(false);
+    }
+  }
 
+  const set = (key) => (event) =>
+    setDraft((current) => ({ ...current, [key]: event.target.value }));
+  const setPassword = (key) => (event) =>
+    setPasswords((current) => ({ ...current, [key]: event.target.value }));
+
+  const initial = (user.name || "R").trim().slice(0, 1).toUpperCase();
   const avatarSrc = user.avatar
     ? user.avatar.startsWith("http")
       ? user.avatar
@@ -152,304 +183,230 @@ export default function Profile() {
 
   return (
     <WorkspacePage
-      title="Account settings"
-      description="Manage your profile, location, and password."
+      eyebrow={eyebrowLabel}
+      title={
+        <>
+          Your account <em>details.</em>
+        </>
+      }
     >
-      <section className="workspace-surface workspace-form">
-        <div className="flex min-w-0 items-center gap-4 border-b border-slate-200 pb-5">
-          <div className="relative group">
-            <button
-              type="button"
-              aria-label="Change profile photo"
-              disabled={avatarLoading}
-              onClick={handleAvatarClick}
-              className="w-16 h-16 rounded-full border-4 border-white bg-gray-100 overflow-hidden cursor-pointer flex items-center justify-center relative shadow-md"
-            >
-              {avatarLoading ? (
-                <div className="w-6 h-6 border-2 border-[#1e3a8a] border-t-transparent rounded-full animate-spin" />
-              ) : avatarSrc ? (
+      <input
+        ref={fileRef}
+        type="file"
+        accept="image/png,image/jpeg,image/webp"
+        aria-label="Profile photo"
+        className="hidden"
+        onChange={savePhoto}
+      />
+
+      <div className="studio-settings-grid">
+        {/* Left: Profile & Contact Bento Card */}
+        <section className="studio-card">
+          <div className="mb-5 flex flex-wrap items-center justify-between gap-4 border-b border-slate-100 pb-5">
+            <div className="flex items-center gap-3.5 min-w-0">
+              {avatarSrc ? (
                 <img
                   src={avatarSrc}
-                  alt={user.name}
-                  className="w-full h-full object-cover"
+                  alt="Your profile"
+                  className="h-14 w-14 shrink-0 rounded-full border border-slate-200 object-cover"
                 />
               ) : (
-                <span className="text-3xl font-bold text-gray-400">
-                  {user.name?.charAt(0) || "U"}
+                <span
+                  aria-hidden="true"
+                  className="grid h-14 w-14 shrink-0 place-items-center rounded-full bg-[#ffc52f] text-xl font-extrabold text-[#101b30]"
+                >
+                  {initial}
                 </span>
               )}
-
-              {/* Hover overlay */}
-              <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex flex-col items-center justify-center text-white">
-                <Camera className="w-6 h-6 mb-1" />
-                <span className="text-[10px] font-semibold">Change</span>
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-2">
+                  <div className="truncate text-base font-extrabold text-[#101b30]">
+                    {user.name}
+                  </div>
+                  {user.supplier_badge && (
+                    <span className="studio-chip studio-chip--gold">
+                      {user.supplier_badge}
+                    </span>
+                  )}
+                </div>
+                <div className="truncate text-sm text-slate-500">
+                  {user.email}
+                </div>
               </div>
+            </div>
+            <button
+              type="button"
+              className="daybook-link"
+              disabled={saving}
+              onClick={() => fileRef.current?.click()}
+            >
+              <Camera size={15} aria-hidden="true" />
+              {avatarSrc ? "Change photo" : "Upload photo"}
             </button>
-            <input
-              type="file"
-              ref={fileInputRef}
-              onChange={handleAvatarChange}
-              accept="image/*"
-              className="hidden"
-            />
           </div>
 
-          <div className="min-w-0 break-words">
-            <h2 className="text-xl font-bold text-gray-900">{user.name}</h2>
-            <div className="flex items-center gap-1.5 text-xs font-semibold px-2 py-0.5 bg-gray-100 text-gray-600 rounded-md mt-1 w-fit">
-              <Shield className="w-3 h-3" />
-              {user.role
-                ? user.role.charAt(0).toUpperCase() + user.role.slice(1)
-                : "Customer"}
-            </div>
-          </div>
-        </div>
-
-        {/* Form Area */}
-        <div className="pt-5">
-          {user.supplier_badge && (
-            <span className="mb-4 inline-flex rounded-full bg-blue-50 px-3 py-1 text-sm font-semibold text-blue-800">
-              {user.supplier_badge}
-            </span>
-          )}
-          <form onSubmit={handleSubmit} className="space-y-6">
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-              <div>
-                <label
-                  htmlFor="profile-name"
-                  className="block text-sm font-semibold text-gray-700 mb-1.5"
-                >
-                  Full Name
-                </label>
-                <div className="relative">
-                  <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                    <User className="w-4 h-4 text-gray-400" />
-                  </div>
-                  <input
-                    id="profile-name"
-                    type="text"
-                    name="name"
-                    value={formData.name}
-                    onChange={handleChange}
-                    className="w-full pl-9 pr-3 py-2 border border-gray-200 rounded-lg text-sm focus:border-[#1e3a8a] outline-none transition"
-                    required
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label
-                  htmlFor="profile-email"
-                  className="block text-sm font-semibold text-gray-700 mb-1.5"
-                >
-                  Email Address
-                </label>
-                <div className="relative">
-                  <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                    <Mail className="w-4 h-4 text-gray-400" />
-                  </div>
-                  <input
-                    id="profile-email"
-                    type="email"
-                    value={user.email}
-                    disabled
-                    className="w-full pl-9 pr-3 py-2 border border-gray-200 rounded-lg text-sm bg-gray-50 text-gray-500 outline-none cursor-not-allowed"
-                  />
-                </div>
-                <p className="text-[10px] text-gray-400 mt-1">
-                  Email cannot be changed
-                </p>
-              </div>
-
-              <div>
-                <label
-                  htmlFor="profile-phone"
-                  className="block text-sm font-semibold text-gray-700 mb-1.5"
-                >
-                  Phone Number
-                </label>
-                <div className="relative">
-                  <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                    <Phone className="w-4 h-4 text-gray-400" />
-                  </div>
-                  <input
-                    id="profile-phone"
-                    type="tel"
-                    name="phone"
-                    value={formData.phone}
-                    onChange={handleChange}
-                    placeholder="+63 912 345 6789"
-                    className="w-full pl-9 pr-3 py-2 border border-gray-200 rounded-lg text-sm focus:border-[#1e3a8a] outline-none transition"
-                  />
-                </div>
-              </div>
-            </div>
-
-            {/* Location Picker with Interactive Map & GPS */}
-            <div className="pt-2">
-              <div className="bg-gray-50/70 p-4 sm:p-5 rounded-2xl border border-gray-200">
-                <LocationPicker
-                  location={formData.address}
-                  barangay={formData.barangay}
-                  latitude={formData.latitude}
-                  longitude={formData.longitude}
-                  onChange={({ location, barangay, latitude, longitude }) => {
-                    setFormData((prev) => ({
-                      ...prev,
-                      address: location,
-                      barangay,
-                      latitude,
-                      longitude,
-                    }));
-                  }}
+          <Row
+            label="Full name"
+            value={user.name}
+            editing={editing === "name"}
+            onEdit={() => edit("name")}
+          >
+            <Editor onSubmit={saveProfile} onCancel={cancel} saving={saving}>
+              <label>
+                Full name
+                <input
+                  autoFocus
+                  required
+                  autoComplete="name"
+                  value={draft.name}
+                  onChange={set("name")}
                 />
-              </div>
-            </div>
+              </label>
+            </Editor>
+          </Row>
 
-            <div className="pt-6 border-t border-gray-100 flex justify-end gap-3">
+          <Row label="Email (can’t be changed)" value={user.email} />
+
+          <Row
+            label="Phone"
+            value={user.phone || "Not added"}
+            actionLabel={user.phone ? "Change" : "Add"}
+            editing={editing === "phone"}
+            onEdit={() => edit("phone")}
+          >
+            <Editor onSubmit={saveProfile} onCancel={cancel} saving={saving}>
+              <label>
+                Phone
+                <input
+                  autoFocus
+                  type="tel"
+                  autoComplete="tel"
+                  placeholder="+63 912 345 6789"
+                  value={draft.phone}
+                  onChange={set("phone")}
+                />
+              </label>
+            </Editor>
+          </Row>
+
+          <Row
+            label="Location"
+            value={
+              user.address ||
+              (user.barangay ? `${user.barangay}, Roxas` : "Not added")
+            }
+            actionLabel={user.address || user.barangay ? "Change" : "Add"}
+            editing={editing === "location"}
+            onEdit={() => edit("location")}
+          >
+            <Editor onSubmit={saveProfile} onCancel={cancel} saving={saving}>
+              <LocationPicker
+                location={draft.address}
+                barangay={draft.barangay}
+                latitude={draft.latitude}
+                longitude={draft.longitude}
+                onChange={({ location, barangay, latitude, longitude }) =>
+                  setDraft((current) => ({
+                    ...current,
+                    address: location,
+                    barangay,
+                    latitude,
+                    longitude,
+                  }))
+                }
+              />
+            </Editor>
+          </Row>
+        </section>
+
+        {/* Right: Security & Password Bento Card */}
+        <section className="studio-card">
+          <div className="mb-4 flex items-center justify-between gap-2">
+            <h2 className="flex items-center gap-2 text-base font-extrabold tracking-tight text-[#101b30]">
+              <span className="grid h-8 w-8 place-items-center rounded-xl bg-blue-50 text-blue-800">
+                <ShieldCheck size={16} aria-hidden="true" />
+              </span>
+              Security &amp; Sign-in
+            </h2>
+            <span
+              className={`studio-chip ${isSupplier ? "studio-chip--gold" : "studio-chip--blue"}`}
+            >
+              {roleLabel}
+            </span>
+          </div>
+          <p className="mb-4 text-sm text-slate-600">
+            Use a unique password of at least 12 characters. Changing your
+            password signs you out across sessions.
+          </p>
+
+          {editing === "password" ? (
+            <Editor
+              onSubmit={savePassword}
+              onCancel={cancel}
+              saving={saving}
+              submitLabel="Change password"
+            >
+              <label>
+                Current password
+                <input
+                  autoFocus
+                  required
+                  type="password"
+                  autoComplete="current-password"
+                  value={passwords.current}
+                  onChange={setPassword("current")}
+                />
+              </label>
+              <label>
+                New password (at least 12 characters)
+                <input
+                  required
+                  minLength={12}
+                  type="password"
+                  autoComplete="new-password"
+                  value={passwords.next}
+                  onChange={setPassword("next")}
+                />
+              </label>
+              <label>
+                Confirm new password
+                <input
+                  required
+                  type="password"
+                  autoComplete="new-password"
+                  value={passwords.confirm}
+                  onChange={setPassword("confirm")}
+                />
+              </label>
+            </Editor>
+          ) : (
+            <div className="flex items-center justify-between rounded-2xl border border-slate-200/80 bg-[#f7f8fa] px-4 py-3.5">
+              <div className="flex items-center gap-2.5">
+                <Lock
+                  size={15}
+                  className="text-slate-500"
+                  aria-hidden="true"
+                />
+                <div>
+                  <div className="text-xs font-semibold text-slate-500">
+                    Password
+                  </div>
+                  <div className="text-sm font-bold tracking-widest text-[#101b30]">
+                    ••••••••••••
+                  </div>
+                </div>
+              </div>
               <button
                 type="button"
-                onClick={() =>
-                  setFormData({
-                    name: user.name || "",
-                    phone: user.phone || "",
-                    address: user.address || "",
-                    barangay: user.barangay || "",
-                    latitude: user.latitude ?? null,
-                    longitude: user.longitude ?? null,
-                  })
-                }
-                className="px-5 py-2 text-sm font-semibold text-gray-600 hover:text-gray-900 transition"
+                className="daybook-link"
+                onClick={() => edit("password")}
               >
-                Discard
-              </button>
-              <button
-                type="submit"
-                disabled={loading}
-                className="flex items-center gap-2 bg-[#1e3a8a] hover:bg-[#1d4ed8] text-white px-6 py-2 rounded-lg font-semibold text-sm disabled:opacity-50 transition shadow-sm"
-              >
-                {loading ? (
-                  "Saving..."
-                ) : (
-                  <>
-                    <Save className="w-4 h-4" /> Save Changes
-                  </>
-                )}
+                Change
               </button>
             </div>
-          </form>
-        </div>
-      </section>
-
-      {/* Change Password Card */}
-      <section className="workspace-surface workspace-form">
-        <div className="flex items-center gap-3 mb-6 pb-4 border-b border-gray-100">
-          <div className="p-2.5 bg-blue-50 text-[#1e3a8a] rounded-xl">
-            <KeyRound className="w-5 h-5" />
-          </div>
-          <div>
-            <h2 className="text-lg font-bold text-gray-900">
-              Security & Password
-            </h2>
-            <p className="text-xs text-gray-500">
-              Update your password to keep your account safe
-            </p>
-          </div>
-        </div>
-
-        <form onSubmit={handlePasswordSubmit} className="space-y-4 max-w-md">
-          <div>
-            <label
-              htmlFor="profile-current"
-              className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1.5"
-            >
-              Current Password
-            </label>
-            <div className="relative">
-              <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                <Lock className="w-4 h-4 text-gray-400" />
-              </div>
-              <input
-                id="profile-current"
-                type="password"
-                value={passwords.currentPassword}
-                onChange={(e) =>
-                  setPasswords((p) => ({
-                    ...p,
-                    currentPassword: e.target.value,
-                  }))
-                }
-                required
-                className="w-full pl-9 pr-3.5 py-2.5 border border-gray-200 rounded-xl text-sm focus:border-[#1e3a8a] outline-none transition"
-                placeholder="••••••••"
-              />
-            </div>
-          </div>
-
-          <div>
-            <label
-              htmlFor="profile-new"
-              className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1.5"
-            >
-              New Password
-            </label>
-            <div className="relative">
-              <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                <Lock className="w-4 h-4 text-gray-400" />
-              </div>
-              <input
-                id="profile-new"
-                type="password"
-                value={passwords.newPassword}
-                onChange={(e) =>
-                  setPasswords((p) => ({ ...p, newPassword: e.target.value }))
-                }
-                required
-                className="w-full pl-9 pr-3.5 py-2.5 border border-gray-200 rounded-xl text-sm focus:border-[#1e3a8a] outline-none transition"
-                placeholder="At least 12 characters"
-              />
-            </div>
-          </div>
-
-          <div>
-            <label
-              htmlFor="profile-confirm"
-              className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1.5"
-            >
-              Confirm New Password
-            </label>
-            <div className="relative">
-              <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                <Lock className="w-4 h-4 text-gray-400" />
-              </div>
-              <input
-                id="profile-confirm"
-                type="password"
-                value={passwords.confirmPassword}
-                onChange={(e) =>
-                  setPasswords((p) => ({
-                    ...p,
-                    confirmPassword: e.target.value,
-                  }))
-                }
-                required
-                className="w-full pl-9 pr-3.5 py-2.5 border border-gray-200 rounded-xl text-sm focus:border-[#1e3a8a] outline-none transition"
-                placeholder="Re-enter new password"
-              />
-            </div>
-          </div>
-
-          <div className="pt-2">
-            <button
-              type="submit"
-              disabled={passwordLoading}
-              className="bg-[#1e3a8a] hover:bg-[#1d4ed8] text-white px-5 py-2.5 rounded-xl font-semibold text-sm transition disabled:opacity-60 shadow-sm"
-            >
-              {passwordLoading ? "Updating Password..." : "Update Password"}
-            </button>
-          </div>
-        </form>
-      </section>
+          )}
+        </section>
+      </div>
     </WorkspacePage>
   );
 }
